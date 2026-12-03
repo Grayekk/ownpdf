@@ -417,6 +417,25 @@ try {
   if (SHOTS) await en.screenshot({ path: join(SHOTS, 'dark.png') });
   await en.context().close();
 
+  // ---------------------------------------------------------------- strony docelowe, FAQ, manifest
+  console.log('Strony docelowe i SEO');
+  const ld = await newPage({ viewport: { width: 1280, height: 900 } });
+  await ld.goto(url + 'podziel-pdf/');
+  ok(/Podziel PDF/.test(await ld.locator('h1').textContent()), 'strona /podziel-pdf/ z nagłówkiem');
+  await ld.click('a.btn.primary');
+  ok(/\?tool=split$/.test(ld.url()), 'przycisk prowadzi do aplikacji z ?tool=split');
+  await ld.setInputFiles('#file', [fA]);
+  await thumbsDone(ld, 3);
+  ok(await ld.getAttribute('#tab-split', 'aria-selected') === 'true', 'po dodaniu pliku otwarta zakładka „Podziel”');
+  ok(await ld.locator('.faq details').count() >= 8, 'sekcja „Pytania” (FAQ)');
+  const jsonld = JSON.parse(await ld.locator('script[type="application/ld+json"]').first().textContent());
+  ok(/WebApplication/.test(JSON.stringify(jsonld)), 'dane strukturalne JSON-LD');
+  const man = await (await ld.request.get(url + 'manifest.webmanifest')).json();
+  ok(man.icons?.length >= 3 && man.display === 'standalone', 'manifest z ikonami');
+  for (const s of ['polacz-pdf', 'word-na-pdf', 'jpg-na-pdf', 'pdf-na-jpg', 'robots.txt', 'sitemap.xml', 'og.png'])
+    ok((await ld.request.get(url + s + (s.includes('.') ? '' : '/'))).ok(), s + ' dostępne');
+  await ld.context().close();
+
   console.log('Ogólne');
   ok(consoleErrors.length === 0, 'brak błędów i ostrzeżeń w konsoli' + (consoleErrors.length ? ':\n     ' + consoleErrors.join('\n     ') : ''));
   ok(external.length === 0, 'brak zapytań poza stronę' + (external.length ? ': ' + external.join(', ') : ''));

@@ -9,6 +9,26 @@
 <meta name="description" content="Darmowe narzędzia PDF, które działają w 100% w Twojej przeglądarce: połącz i podziel PDF, obróć i usuń strony, zdjęcia na PDF, Word i Excel na PDF, numery stron, znak wodny. Pliki nigdy nie opuszczają urządzenia – bez konta, limitów i reklam.">
 <meta name="theme-color" content="#ff7a1a">
 <meta name="color-scheme" content="light dark">
+<link rel="canonical" href="https://grayekk.github.io/ownpdf/">
+<link rel="alternate" hreflang="pl" href="https://grayekk.github.io/ownpdf/?lang=pl">
+<link rel="alternate" hreflang="en" href="https://grayekk.github.io/ownpdf/?lang=en">
+<link rel="alternate" hreflang="x-default" href="https://grayekk.github.io/ownpdf/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="OwnPDF">
+<meta property="og:url" content="https://grayekk.github.io/ownpdf/">
+<meta property="og:title" content="OwnPDF – połącz, podziel i przekształć PDF bez wysyłania plików">
+<meta property="og:description" content="Darmowe narzędzia PDF w 100% w przeglądarce: łączenie, dzielenie, zdjęcia i Word na PDF, numery stron, znak wodny. Bez konta, limitów i reklam – działa też offline.">
+<meta property="og:image" content="https://grayekk.github.io/ownpdf/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="OwnPDF – połącz, podziel i przekształć PDF w 100% w przeglądarce">
+<meta property="og:locale" content="pl_PL">
+<meta property="og:locale:alternate" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="OwnPDF – narzędzia PDF bez wysyłania plików">
+<meta name="twitter:description" content="Połącz, podziel i przekształć PDF w przeglądarce. Pliki nie opuszczają urządzenia.">
+<meta name="twitter:image" content="https://grayekk.github.io/ownpdf/og.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"OwnPDF","url":"https://grayekk.github.io/ownpdf/","description":"Darmowe narzędzia PDF działające w 100% w przeglądarce: łączenie, dzielenie, obracanie i usuwanie stron, zdjęcia na PDF, PDF na obrazy, Word/Excel/PowerPoint na PDF, numery stron, znak wodny. Pliki nie opuszczają urządzenia.","applicationCategory":"UtilitiesApplication","operatingSystem":"Any (web browser)","browserRequirements":"Requires JavaScript and a modern browser","inLanguage":["pl","en"],"isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"PLN"},"image":"https://grayekk.github.io/ownpdf/og.png","author":{"@type":"Person","name":"Grayekk","url":"https://grayekk.github.io/"},"license":"https://opensource.org/licenses/MIT","featureList":["Połącz PDF","Podziel PDF","Obróć strony PDF","Usuń strony PDF","JPG na PDF","PDF na JPG","Word na PDF","Excel na PDF","PowerPoint na PDF","Numery stron","Znak wodny","Działa offline"]}</script>
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -341,6 +361,17 @@
     <div class="card"><h3><svg aria-hidden="true"><use href="#i-lock"/></svg><span data-i18n="why1H">Pliki nie opuszczają urządzenia</span></h3><p data-i18n="why1P">Umowy, PIT-y, skany dowodu, wyciągi z banku – wszystko przetwarza Twoja przeglądarka. Nie ma serwera, na który można by coś wysłać.</p></div>
     <div class="card"><h3><svg aria-hidden="true"><use href="#i-plane"/></svg><span data-i18n="why2H">Sprawdź to sam: tryb samolotowy</span></h3><p data-i18n="why2P">Otwórz OwnPDF, włącz tryb samolotowy i dalej łącz, dziel i obracaj. Działa, bo nic nie musi iść przez internet.</p></div>
     <div class="card"><h3><svg aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="why3H">Bez kont, limitów i reklam</span></h3><p data-i18n="why3P">Nie ma planów płatnych, limitu plików ani stron, znaków wodnych „wersji darmowej”, reklam i analityki.</p></div>
+  </div>
+  <h2 id="faq" data-i18n="faqH">Najczęstsze pytania</h2>
+  <div class="faq">
+    <details><summary data-i18n="faq1q">Czy moje pliki są gdzieś wysyłane?</summary><p data-i18n="faq1a">Nie. Łączenie, dzielenie, konwersje, numery stron i znak wodny wykonuje Twoja przeglądarka. Strona nie ma serwera do odbierania plików, a polityka bezpieczeństwa (CSP) blokuje połączenia z innymi adresami. Jedyny wyjątek to jednorazowe pobranie samego programu LibreOffice przy dokładnej konwersji – Twoje dokumenty nigdy nie wychodzą z urządzenia.</p></details>
+    <details><summary data-i18n="faq2q">Jak działa zamiana Word, Excel i PowerPoint na PDF?</summary><p data-i18n="faq2a">Są dwa silniki. Szybki działa od razu: DOCX zamienia moduł WebAssembly, arkusze i prezentacje – nasz uproszczony układ. Układ może się różnić od oryginału, dlatego przy każdym pliku jest przycisk „Wygląda źle? Dokładna konwersja”. Dokładna używa LibreOffice skompilowanego do WebAssembly: za pierwszym razem pobiera ok. 150 MB (po rozpakowaniu ok. 250 MB w pamięci przeglądarki), potem działa offline. ODT, ODP, RTF, DOC i PPT obsługuje tylko dokładna.</p></details>
+    <details><summary data-i18n="faq3q">Mój PDF ma hasło – co teraz?</summary><p data-i18n="faq3a">OwnPDF nie łamie ani nie zdejmuje haseł. Gdy plik jest zabezpieczony, zobaczysz komunikat. Otwórz go w przeglądarce PDF, wpisz hasło i zapisz kopię bez hasła (np. „Drukuj → Zapisz jako PDF”), a potem dodaj ją tutaj.</p></details>
+    <details><summary data-i18n="faq4q">Czy OwnPDF zmniejsza (kompresuje) PDF?</summary><p data-i18n="faq4a">W wersji 1 nie. Możesz za to zmniejszyć zdjęcia przy zamianie na PDF (jakość „wysoka” lub „średnia” – z szacowanym rozmiarem pliku).</p></details>
+    <details><summary data-i18n="faq5q">Czy mogę edytować tekst w PDF albo zamienić PDF na Worda?</summary><p data-i18n="faq5a">Nie. OwnPDF układa, łączy i przekształca całe strony, ale nie zmienia tekstu w środku PDF i nie robi konwersji PDF → Word. Uczciwie: przeglądarkowe narzędzia, które to obiecują, zwykle psują układ dokumentu.</p></details>
+    <details><summary data-i18n="faq6q">Czy działa na telefonie i bez internetu?</summary><p data-i18n="faq6a">Tak. Na telefonie miniatury są w 2–3 kolumnach, stronę przeciągasz po przytrzymaniu palcem, a akcje są na dolnym pasku. Wybierz „Dodaj do ekranu głównego”, a OwnPDF otworzy się jak aplikacja i zadziała w trybie samolotowym. Dokładna konwersja potrzebuje 1–2 GB pamięci, więc na słabszych telefonach może się nie udać.</p></details>
+    <details><summary data-i18n="faq7q">Czy są limity plików albo stron?</summary><p data-i18n="faq7a">Nie ma. Ograniczeniem jest tylko pamięć urządzenia – pliki z kilkuset stronami działają płynnie, bo miniatury powstają stopniowo, a ciężka praca odbywa się w tle (Web Worker).</p></details>
+    <details><summary data-i18n="faq8q">Kto to zrobił i czy mogę zobaczyć kod?</summary><p data-i18n="faq8a">OwnPDF jest darmowy i otwarty (licencja MIT), bez reklam i analityki. Kod i licencje wszystkich bibliotek znajdziesz na GitHubie.</p></details>
   </div>
 </section>
 

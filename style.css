@@ -294,3 +294,11 @@ body.sel-on #toast{bottom:90px}
 .lo-prog progress{width:100%;height:14px;accent-color:var(--brand)}
 .lo-act{display:flex;justify-content:flex-end;gap:8px;margin:18px 0 4px}
 .lo-warn{margin:10px 0 0!important;padding:8px 10px;border-radius:10px;background:var(--accent-soft);color:var(--text)}
+
+/* Strony docelowe (polacz-pdf/, word-na-pdf/ …) */
+.land{max-width:760px;padding-top:24px;padding-bottom:40px}
+.land h1{font-size:clamp(28px,5vw,42px);line-height:1.15;margin:18px 0 12px}
+.land h2{font-size:21px;margin:34px 0 10px}
+.land .lead{font-size:18px;color:var(--muted);margin:0 0 22px}
+.land ol,.land ul{padding-left:22px}
+.land li{margin:6px 0}

@@ -171,7 +171,8 @@
   }
 
   // ============================================================ Dodawanie plików
-  let pendingTool = null;
+  // ?tool=split itd. (ze stron docelowych): po dodaniu plików otworzy się właściwa zakładka
+  let pendingTool = new URLSearchParams(location.search).get('tool');
 
   async function addFiles(list) {
     const files = Array.from(list || []);
