@@ -57,7 +57,18 @@ window.OwnPDFI18n = {
     imgQHint: '“High” – for printing (about 300 DPI on A4), “Medium” – for email. The original is inserted without re-compression.',
     toImgH: 'Pages as images', tiFormat: 'Format', tiDpi: 'Resolution', tiDpi72: '72 DPI · screen', tiDpi150: '150 DPI · standard',
     tiDpi300: '300 DPI · print', tiScope: 'Which pages', tiAll: 'All', tiSel: 'Selected', tiGo: 'Download images',
-    tiHint: 'Several pages download as a ZIP, a single page as just the image.'
+    tiHint: 'Several pages download as a ZIP, a single page as just the image.',
+    tabExtra: 'Extras', extraHint: 'These settings apply to every download: all pages, selected pages, split and extract.',
+    numH: 'Page numbers', numOn: 'Add page numbers', numPos: 'Position',
+    posTl: 'top left', posTc: 'top centre', posTr: 'top right', posBl: 'bottom left', posBc: 'bottom centre', posBr: 'bottom right',
+    numFmt: 'Format', numFmtPage: 'Page 1 of 10', numSize: 'Size', sizeS: 'Small', sizeM: 'Medium', sizeL: 'Large',
+    numFrom: 'Start on page', numFirst: 'First number',
+    wmH: 'Watermark', wmOn: 'Add a watermark (text)', wmText: 'Text',
+    wmTextHint: 'On a scan of an ID, write who the copy is for and why – that makes it harder to reuse elsewhere.',
+    wmAngle: 'Angle', wmOpacity: 'Opacity', wmSize: 'Size', wmColor: 'Colour', wmScope: 'On which pages', wmSel: 'Selected at download time',
+    stampPv: 'Preview', metaH: 'Metadata', metaTitle: 'Title', metaAuthor: 'Author',
+    metaStrip: 'Remove all metadata (title, author, software, dates)',
+    metaHint: 'Metadata of the original files (author, software, edit history) is never copied. By default we only store the title and author you enter, the software name and the date.'
   },
 
   M: {
@@ -112,6 +123,19 @@ window.OwnPDFI18n = {
     imgPageOf: ['zdjęcie', 'image'],
     imgBad: ['Nie udało się odczytać zdjęcia <b>{name}</b>.', 'Could not read the image <b>{name}</b>.'],
     rendering: ['Tworzę obrazy… {i} z {n}', 'Creating images… {i} of {n}'],
+    exList: ['Dodatki w pobieranym pliku: {list}.', 'Extras in the downloaded file: {list}.'],
+    exChange: ['Zmień', 'Change'],
+    exNum: ['numery stron', 'page numbers'],
+    exWm: ['znak wodny', 'watermark'],
+    exWmSel: ['znak wodny na zaznaczonych ({n})', 'watermark on selected pages ({n})'],
+    exMeta: ['tytuł/autor', 'title/author'],
+    exStrip: ['bez metadanych', 'no metadata'],
+    numPlan: ['Numery od strony {from}: „{a}” … „{b}”.', 'Numbers from page {from}: “{a}” … “{b}”.'],
+    numPlanNone: ['Strona początkowa jest dalej niż ostatnia strona ({n}) – żadna strona nie dostanie numeru.', 'The start page is beyond the last page ({n}) – no page will get a number.'],
+    stampPvD: ['Strona {n} · numer: {num} · znak wodny: {wm}', 'Page {n} · number: {num} · watermark: {wm}'],
+    yes: ['tak', 'yes'], no: ['nie', 'no'],
+    wmHint: ['Wysyłasz skan dowodu? Dodaj znak wodny z celem – np. „Kopia dla [odbiorca] – tylko do weryfikacji” – wtedy trudniej użyć go gdzie indziej.', 'Sending a scan of an ID? Add a watermark stating the purpose – e.g. “Copy for [recipient] – verification only” – so it is harder to reuse elsewhere.'],
+    wmHintBtn: ['Dodaj znak wodny', 'Add a watermark'],
     swUpdated: ['Dostępna nowa wersja OwnPDF – odśwież stronę, gdy skończysz.', 'A new version of OwnPDF is available – reload when you are done.']
   }
 };

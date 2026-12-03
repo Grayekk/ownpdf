@@ -30,13 +30,14 @@ const handlers = {
   /** Jeden PDF z listy stron. */
   async build(args) {
     const src = await withImageQuality(args.pages, args.images);
-    return OwnPDFOps.buildPdf(PDFLib, Object.assign({}, args, { sources: src }));
+    return OwnPDFOps.buildPdf(PDFLib, Object.assign({}, args, await stampOptions(args), { sources: src }));
   },
 
   /** Podział na kilka plików → jeden PDF (gdy grupa jest jedna) albo ZIP. */
   async split(args, progress) {
     const src = await withImageQuality(args.pages, args.images);
-    const files = await OwnPDFOps.splitPdf(PDFLib, Object.assign({}, args, { sources: src }), (i, n) => progress({ step: 'pdf', i, n }));
+    const opts = Object.assign({}, args, await stampOptions(args), { sources: src });
+    const files = await OwnPDFOps.splitPdf(PDFLib, opts, (i, n) => progress({ step: 'pdf', i, n }));
     if (files.length === 1) return { single: files[0] };
     return { zip: await zipFiles(files, progress) };
   },
@@ -46,6 +47,24 @@ const handlers = {
     return zipFiles(files, progress);
   }
 };
+
+/**
+ * Numery stron i znak wodny potrzebują czcionki z polskimi znakami (Noto Sans, OFL) i fontkit –
+ * ładujemy je z vendor/ (ten sam serwer, w trybie offline z pamięci Service Workera) dopiero przy pierwszym użyciu.
+ */
+let fontP = null;
+async function stampOptions(args) {
+  if (!args.numbers && !(args.watermark && String(args.watermark.text || '').trim())) return {};
+  need('vendor/fontkit/fontkit.umd.min.js');
+  if (!fontP) {
+    fontP = fetch('vendor/fonts/NotoSans-Regular.ttf').then(r => {
+      if (!r.ok) throw new Error('font ' + r.status);
+      return r.arrayBuffer();
+    }).then(b => new Uint8Array(b));
+    fontP.catch(() => { fontP = null; });
+  }
+  return { fontkit: self.fontkit, fonts: { regular: await fontP } };
+}
 
 /**
  * Zmniejszone wersje zdjęć dla jakości „wysoka”/„średnia” (JPEG na białym tle, przez OffscreenCanvas).

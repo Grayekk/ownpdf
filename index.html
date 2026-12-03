@@ -116,6 +116,7 @@
       <button type="button" role="tab" id="tab-split" aria-controls="p-split" aria-selected="false" data-tab="split" tabindex="-1"><svg aria-hidden="true"><use href="#i-split"/></svg><span data-i18n="tabSplit">Podziel</span></button>
       <button type="button" role="tab" id="tab-img" aria-controls="p-img" aria-selected="false" data-tab="img" tabindex="-1"><svg aria-hidden="true"><use href="#i-image"/></svg><span data-i18n="tabImg">Zdjęcia</span></button>
       <button type="button" role="tab" id="tab-toimg" aria-controls="p-toimg" aria-selected="false" data-tab="toimg" tabindex="-1"><svg aria-hidden="true"><use href="#i-image"/></svg><span data-i18n="tabToImg">PDF → obrazy</span></button>
+      <button type="button" role="tab" id="tab-extra" aria-controls="p-extra" aria-selected="false" data-tab="extra" tabindex="-1"><svg aria-hidden="true"><use href="#i-hash"/></svg><span data-i18n="tabExtra">Dodatki</span></button>
     </div>
 
     <section class="pbody" role="tabpanel" id="p-dl" aria-labelledby="tab-dl">
@@ -129,6 +130,7 @@
         <button type="button" class="btn" id="share" hidden><svg><use href="#i-share"/></svg><span data-i18n="share">Udostępnij</span></button>
       </div>
       <p class="hint" id="dl-hint" data-i18n="dlHint">Wszystkie strony ze stołu, w tej kolejności, w jednym pliku PDF.</p>
+      <p class="hint extras" id="dl-extras" hidden></p>
     </section>
 
     <section class="pbody" role="tabpanel" id="p-split" aria-labelledby="tab-split" hidden>
@@ -209,6 +211,99 @@
       </fieldset>
       <button type="button" class="btn primary wide" id="ti-go"><svg><use href="#i-download"/></svg><span data-i18n="tiGo">Pobierz obrazy</span></button>
       <p class="hint" data-i18n="tiHint">Kilka stron pobierzesz jako ZIP, jedną – jako sam obraz.</p>
+    </section>
+
+    <section class="pbody" role="tabpanel" id="p-extra" aria-labelledby="tab-extra" hidden>
+      <p class="hint top" data-i18n="extraHint">Ustawienia działają przy każdym pobraniu: całości, zaznaczonych, podziale i wyodrębnianiu.</p>
+      <h3 data-i18n="numH">Numery stron</h3>
+      <label class="check"><input type="checkbox" id="num-on"><span data-i18n="numOn">Dodaj numery stron</span></label>
+      <fieldset id="num-opts" class="sub" disabled>
+        <legend class="sr-only" data-i18n="numH">Numery stron</legend>
+        <fieldset class="seg posgrid" id="num-pos">
+          <legend data-i18n="numPos">Położenie</legend>
+          <label><input type="radio" name="numpos" value="tl"><span><i aria-hidden="true">↖</i><b class="sr-only" data-i18n="posTl">u góry po lewej</b></span></label>
+          <label><input type="radio" name="numpos" value="tc"><span><i aria-hidden="true">↑</i><b class="sr-only" data-i18n="posTc">u góry na środku</b></span></label>
+          <label><input type="radio" name="numpos" value="tr"><span><i aria-hidden="true">↗</i><b class="sr-only" data-i18n="posTr">u góry po prawej</b></span></label>
+          <label><input type="radio" name="numpos" value="bl"><span><i aria-hidden="true">↙</i><b class="sr-only" data-i18n="posBl">na dole po lewej</b></span></label>
+          <label><input type="radio" name="numpos" value="bc" checked><span><i aria-hidden="true">↓</i><b class="sr-only" data-i18n="posBc">na dole na środku</b></span></label>
+          <label><input type="radio" name="numpos" value="br"><span><i aria-hidden="true">↘</i><b class="sr-only" data-i18n="posBr">na dole po prawej</b></span></label>
+        </fieldset>
+        <fieldset class="seg" id="num-fmt">
+          <legend data-i18n="numFmt">Format</legend>
+          <label><input type="radio" name="numfmt" value="n" checked><span>1</span></label>
+          <label><input type="radio" name="numfmt" value="n/t"><span>1 / 10</span></label>
+          <label><input type="radio" name="numfmt" value="page"><span data-i18n="numFmtPage">Strona 1 z 10</span></label>
+        </fieldset>
+        <fieldset class="seg" id="num-size">
+          <legend data-i18n="numSize">Wielkość</legend>
+          <label><input type="radio" name="numsize" value="9"><span data-i18n="sizeS">Mała</span></label>
+          <label><input type="radio" name="numsize" value="11" checked><span data-i18n="sizeM">Średnia</span></label>
+          <label><input type="radio" name="numsize" value="14"><span data-i18n="sizeL">Duża</span></label>
+        </fieldset>
+        <div class="fields2">
+          <div class="field">
+            <label for="num-from" data-i18n="numFrom">Numeruj od strony</label>
+            <input type="number" id="num-from" min="1" step="1" value="1" inputmode="numeric">
+          </div>
+          <div class="field">
+            <label for="num-first" data-i18n="numFirst">Pierwszy numer</label>
+            <input type="number" id="num-first" step="1" value="1" inputmode="numeric">
+          </div>
+        </div>
+        <p class="hint" id="num-plan" aria-live="polite"></p>
+      </fieldset>
+
+      <h3 class="sep" data-i18n="wmH">Znak wodny</h3>
+      <label class="check"><input type="checkbox" id="wm-on"><span data-i18n="wmOn">Dodaj znak wodny (tekst)</span></label>
+      <fieldset id="wm-opts" class="sub" disabled>
+        <legend class="sr-only" data-i18n="wmH">Znak wodny</legend>
+        <div class="field">
+          <label for="wm-text" data-i18n="wmText">Tekst</label>
+          <input type="text" id="wm-text" maxlength="120" autocomplete="off" aria-describedby="wm-text-h">
+          <p class="hint" id="wm-text-h" data-i18n="wmTextHint">Na skanie dowodu wpisz, dla kogo i w jakim celu jest kopia – trudniej ją wtedy wykorzystać gdzie indziej.</p>
+        </div>
+        <div class="fields2">
+          <div class="field">
+            <label for="wm-angle"><span data-i18n="wmAngle">Kąt</span>: <output id="wm-angle-o" for="wm-angle">45°</output></label>
+            <input type="range" id="wm-angle" min="-90" max="90" step="5" value="45">
+          </div>
+          <div class="field">
+            <label for="wm-opacity"><span data-i18n="wmOpacity">Krycie</span>: <output id="wm-opacity-o" for="wm-opacity">25%</output></label>
+            <input type="range" id="wm-opacity" min="5" max="100" step="5" value="25">
+          </div>
+          <div class="field">
+            <label for="wm-size"><span data-i18n="wmSize">Wielkość</span>: <output id="wm-size-o" for="wm-size">48 pt</output></label>
+            <input type="range" id="wm-size" min="12" max="144" step="4" value="48">
+          </div>
+          <div class="field">
+            <label for="wm-color" data-i18n="wmColor">Kolor</label>
+            <input type="color" id="wm-color" value="#c0392b">
+          </div>
+        </div>
+        <fieldset class="seg" id="wm-scope">
+          <legend data-i18n="wmScope">Na których stronach</legend>
+          <label><input type="radio" name="wmscope" value="all" checked><span data-i18n="tiAll">Wszystkie</span></label>
+          <label><input type="radio" name="wmscope" value="sel"><span data-i18n="wmSel">Zaznaczone w chwili pobierania</span></label>
+        </fieldset>
+      </fieldset>
+
+      <div class="stamp-pv" id="stamp-pv" hidden>
+        <p class="lbl" id="stamp-pv-l" data-i18n="stampPv">Podgląd</p>
+        <canvas id="stamp-pv-c" role="img" aria-labelledby="stamp-pv-l stamp-pv-d"></canvas>
+        <p class="hint" id="stamp-pv-d"></p>
+      </div>
+
+      <h3 class="sep" data-i18n="metaH">Metadane</h3>
+      <div class="field">
+        <label for="meta-title" data-i18n="metaTitle">Tytuł</label>
+        <input type="text" id="meta-title" autocomplete="off" maxlength="200">
+      </div>
+      <div class="field">
+        <label for="meta-author" data-i18n="metaAuthor">Autor</label>
+        <input type="text" id="meta-author" autocomplete="off" maxlength="200">
+      </div>
+      <label class="check"><input type="checkbox" id="meta-strip"><span data-i18n="metaStrip">Usuń wszystkie metadane (tytuł, autor, program, daty)</span></label>
+      <p class="hint" data-i18n="metaHint">Metadane oryginałów (autor, program, historia zmian) nigdy nie są kopiowane. Domyślnie zapisujemy tylko podany tytuł i autora, nazwę programu i datę.</p>
     </section>
   </aside>
 </main>

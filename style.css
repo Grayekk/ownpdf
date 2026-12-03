@@ -204,6 +204,21 @@ input[type=color]{width:46px;height:44px;padding:3px;border:1px solid var(--line
 .seg input:checked+span{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
 .seg input:focus-visible+span{outline:3px solid var(--brand);outline-offset:2px}
 
+/* Dodatki: numery, znak wodny, metadane */
+fieldset.sub{border:0;margin:0 0 6px;padding:0 0 0 30px;min-width:0}
+.hint.top{margin:0 0 14px}
+.posgrid{display:grid;grid-template-columns:repeat(3,52px);gap:6px}
+.posgrid legend{grid-column:1/-1}
+.posgrid label>span{justify-content:center;font-size:18px;font-style:normal}
+.posgrid i{font-style:normal}
+.fields2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.fields2 output{font-weight:500;color:var(--muted)}
+.stamp-pv{margin:6px 0 4px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}
+.stamp-pv canvas{display:block;max-width:100%;max-height:300px;margin:0 auto;border:1px solid var(--line);border-radius:4px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.1)}
+.hint.extras{padding:8px 10px;border-radius:10px;background:var(--accent-soft);color:var(--text)}
+.hint.extras button{margin-left:4px;padding:0;border:0;background:none;color:var(--accent);font:inherit;font-weight:650;text-decoration:underline;cursor:pointer}
+@font-face{font-family:"OwnPDF Noto";src:url(vendor/fonts/NotoSans-Regular.ttf) format("truetype");font-display:swap}
+
 /* Pasek zaznaczenia na telefonie */
 .selbar{position:fixed;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:40;display:none;align-items:center;gap:2px;padding:6px 8px 6px 14px;border-radius:16px;background:var(--text);color:var(--bg);box-shadow:0 10px 30px rgba(0,0,0,.3);max-width:calc(100vw - 16px)}
 .selbar span{font-weight:700;font-size:14px;margin-right:6px;white-space:nowrap}

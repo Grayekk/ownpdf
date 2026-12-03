@@ -267,6 +267,7 @@ try {
   await ph.setInputFiles('#file', [fA, fPhoto]);
   await thumbsDone(ph, 4);
   ok(await ph.locator('#grid .tile').count() === 4, 'PDF + zdjęcie z telefonu → 4 strony');
+  ok(/Wysyłasz skan dowodu\?/.test(await ph.locator('#notices').textContent()), 'po dodaniu zdjęcia: podpowiedź „Wysyłasz skan dowodu? Dodaj znak wodny…”');
   ok(await pixel(3, 0.68, 0.1) === 'red' && await pixel(3, 0.3, 0.1) === 'blue', 'miniatura: orientacja EXIF zastosowana (czerwony róg w prawym górnym)');
   await ph.click('#tab-img');
   const est0 = await ph.locator('#img-est').textContent();
@@ -324,6 +325,51 @@ try {
   const bo = await bigPdf('original'), bm = await bigPdf('medium');
   ok(bm.size < bo.size / 3 && bm.info[0].w === 792 && bm.info[0].h === 612, `jakość średnia: ${Core.formatBytes(bo.size)} → ${Core.formatBytes(bm.size)}, strona nadal pozioma (Letter)`);
   await ph.context().close();
+
+  // ---------------------------------------------------------------- numery stron, znak wodny, metadane
+  console.log('Dodatki');
+  const ex = await newPage({ viewport: { width: 1280, height: 900 } });
+  await ex.goto(url + '?lang=pl');
+  await ex.setInputFiles('#file', [fA, fB]);
+  await thumbsDone(ex, 5);
+  await ex.click('#tab-extra');
+  await ex.check('#num-on');
+  await ex.check('input[name=numpos][value=br]', { force: true });
+  await ex.check('input[name=numfmt][value=page]', { force: true });
+  await ex.fill('#num-from', '2');
+  ok(/od strony 2: „Strona 1 z 4” … „Strona 4 z 4”/.test(await ex.locator('#num-plan').textContent()), 'numery: opis planu (od 2. strony)');
+  await ex.waitForSelector('#stamp-pv:not([hidden])');
+  ok(/Strona 2 · numer: Strona 1 z 4/.test(await ex.locator('#stamp-pv-d').textContent()), 'podgląd numeru na pierwszej numerowanej stronie');
+  await ex.check('#wm-on');
+  ok(/^Kopia dla \[odbiorca\]/.test(await ex.inputValue('#wm-text')), 'znak wodny: propozycja tekstu z celem i datą');
+  await ex.fill('#wm-text', 'Kopia dla Banku Żółć – tylko do weryfikacji');
+  await ex.check('input[name=wmscope][value=sel]', { force: true });
+  await ex.locator('#grid .tile').nth(3).click();
+  await ex.waitForFunction(() => /znak wodny: tak/.test(document.getElementById('stamp-pv-d').textContent));
+  ok(true, 'podgląd pokazuje zaznaczoną stronę ze znakiem wodnym');
+  if (SHOTS) { await ex.waitForTimeout(300); await ex.locator('#panel').screenshot({ path: join(SHOTS, 'extras.png') }); }
+  await ex.fill('#meta-title', 'Umowa – załącznik');
+  await ex.click('#tab-dl');
+  ok(/numery stron · znak wodny na zaznaczonych \(1\) · tytuł\/autor/.test(await ex.locator('#dl-extras').textContent()), 'pod „Pobierz”: lista aktywnych dodatków');
+  const [dlE] = await Promise.all([ex.waitForEvent('download'), ex.click('#dl-all')]);
+  const eBytes = await readFile(await dlE.path());
+  const eTexts = await H.pageTexts(eBytes);
+  ok(eTexts[0] === 'A 1' && eTexts[1] === 'A 2 Strona 1 z 4' && eTexts[4].endsWith('Strona 4 z 4'), 'pobrany PDF: numery „Strona N z 4” od 2. strony');
+  ok(eTexts.filter(s => s.includes('Kopia dla Banku Żółć')).length === 1 && eTexts[3].includes('Żółć'), 'znak wodny z polskimi znakami tylko na zaznaczonej stronie');
+  const ePos = await H.textPositions(eBytes);
+  const n4 = ePos[4].items.find(i => i.str.startsWith('Strona'));
+  ok(n4 && n4.x > 0.7 && n4.y > 0.93, 'numer w prawym dolnym rogu poziomej strony (' + (n4 && n4.x.toFixed(2) + ', ' + n4.y.toFixed(2)) + ')');
+  ok((await H.PDFLib.PDFDocument.load(eBytes)).getTitle() === 'Umowa – załącznik', 'metadane: tytuł z polskimi znakami');
+  await ex.click('#tab-extra');
+  await ex.check('#meta-strip');
+  ok(await ex.locator('#meta-title').isDisabled(), 'usuń metadane wyłącza pola tytułu i autora');
+  await ex.uncheck('#num-on');
+  await ex.uncheck('#wm-on');
+  await ex.click('#tab-dl');
+  const [dlM] = await Promise.all([ex.waitForEvent('download'), ex.click('#dl-all')]);
+  const mStr = (await readFile(await dlM.path())).toString('latin1');
+  ok(!/\/Producer|\/Title|\/Info/.test(mStr) && /bez metadanych/.test(await ex.locator('#dl-extras').textContent()), 'pobranie bez metadanych');
+  await ex.context().close();
 
   // ---------------------------------------------------------------- EN + ciemny motyw
   console.log('EN, ciemny motyw');

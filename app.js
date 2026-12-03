@@ -131,7 +131,8 @@
   */
   const S = {
     sources: new Map(), pages: [], sel: new Set(), anchor: null, focus: null, undo: [], redo: [], colorN: 0,
-    img: { page: 'a4', orient: 'auto', margin: 'small', quality: 'original' } // ustawienia stron ze zdjęciami
+    img: { page: 'a4', orient: 'auto', margin: 'small', quality: 'original' }, // ustawienia stron ze zdjęciami
+    num: null, wm: null, meta: {} // dodatki: numery stron, znak wodny, metadane (null = wyłączone)
   };
   let uidN = 0;
   const uid = p => p + (++uidN).toString(36);
@@ -313,8 +314,10 @@
   }
   /** Po kliknięciu kafelka („Podziel PDF” itd.) i dodaniu plików – otwórz właściwą zakładkę. */
   function openToolFor(tool) {
-    const map = { split: 'split', img2pdf: 'img', pdf2img: 'toimg', numbers: 'num', watermark: 'wm' };
+    const map = { split: 'split', img2pdf: 'img', pdf2img: 'toimg', numbers: 'extra', watermark: 'extra' };
     if (map[tool] && $('tab-' + map[tool])) selectTab(map[tool]);
+    const box = { numbers: 'num-on', watermark: 'wm-on' }[tool];
+    if (box && !$(box).checked) { $(box).checked = true; $(box).dispatchEvent(new Event('change', { bubbles: true })); }
   }
 
   // ============================================================ Operacje na stronach
@@ -573,6 +576,7 @@
     document.body.classList.toggle('sel-on', n > 0);
     $('selbar-n').textContent = t('selbar', { n });
     renderStatus();
+    document.dispatchEvent(new CustomEvent('ownpdf:sel'));
   }
 
   function renderStatus() {
@@ -1007,8 +1011,14 @@
     if (suffix) n = n.replace(/\.pdf$/i, '') + suffix + '.pdf';
     return n;
   }
-  const pagesPayload = list => list.map(p => ({ src: p.src, index: p.index, rot: p.rot, blank: p.blank }));
-  function exportOptions() { return { images: Object.assign({}, S.img) }; }
+  // wm: znak wodny „na zaznaczonych” – zaznaczenie z chwili pobierania
+  const pagesPayload = list => list.map(p => ({ src: p.src, index: p.index, rot: p.rot, blank: p.blank, wm: S.sel.has(p.uid) }));
+  function exportOptions() {
+    const o = { images: Object.assign({}, S.img), meta: Object.assign({}, S.meta) };
+    if (S.num) o.numbers = Object.assign({ lang: LANG }, S.num);
+    if (S.wm && S.wm.text.trim()) o.watermark = Object.assign({ all: S.wm.scope !== 'sel' }, S.wm);
+    return o;
+  }
 
   async function buildBlob(list) {
     const bytes = await withBusy(t('building'), () => rpc('build', Object.assign({ pages: pagesPayload(list) }, exportOptions())));
@@ -1160,6 +1170,129 @@
   }
   $('ti-go').addEventListener('click', toImages);
 
+  // ============================================================ Dodatki: numery stron, znak wodny, metadane
+  function readExtras() {
+    S.num = $('num-on').checked ? {
+      pos: radio('numpos'), format: radio('numfmt'), size: Number(radio('numsize')),
+      from: Math.max(1, parseInt($('num-from').value, 10) || 1), first: $('num-first').value === '' ? 1 : parseInt($('num-first').value, 10) || 0
+    } : null;
+    S.wm = $('wm-on').checked ? {
+      text: $('wm-text').value, angle: Number($('wm-angle').value), opacity: Number($('wm-opacity').value) / 100,
+      size: Number($('wm-size').value), color: $('wm-color').value, scope: radio('wmscope')
+    } : null;
+    S.meta = $('meta-strip').checked ? { strip: true } : { title: $('meta-title').value.trim(), author: $('meta-author').value.trim() };
+    $('num-opts').disabled = !S.num;
+    $('wm-opts').disabled = !S.wm;
+    $('meta-title').disabled = $('meta-author').disabled = !!S.meta.strip;
+    $('wm-angle-o').textContent = $('wm-angle').value + '°';
+    $('wm-opacity-o').textContent = $('wm-opacity').value + '%';
+    $('wm-size-o').textContent = $('wm-size').value + ' pt';
+  }
+
+  /** Opis aktywnych dodatków pod przyciskiem „Pobierz” – żeby nie zaskoczyły w pobranym pliku. */
+  function renderExtras() {
+    const parts = [];
+    if (S.num) parts.push(t('exNum'));
+    if (S.wm && S.wm.text.trim()) parts.push(S.wm.scope === 'sel' ? t('exWmSel', { n: S.sel.size }) : t('exWm'));
+    if (S.meta.strip) parts.push(t('exStrip'));
+    else if (S.meta.title || S.meta.author) parts.push(t('exMeta'));
+    const el = $('dl-extras');
+    el.hidden = !parts.length;
+    if (parts.length) el.innerHTML = esc(t('exList', { list: parts.join(' · ') })) + '<button type="button" data-goto="extra">' + esc(t('exChange')) + '</button>';
+    if (S.num) {
+      const n = S.pages.length, plan = C.numberPlan(n, S.num);
+      const firstIdx = plan.findIndex(Boolean);
+      $('num-plan').textContent = firstIdx < 0 ? t('numPlanNone', { n }) :
+        t('numPlan', { from: firstIdx + 1, a: C.numberLabel(S.num.format, plan[firstIdx].n, plan[firstIdx].total, LANG), b: C.numberLabel(S.num.format, plan[n - 1].n, plan[n - 1].total, LANG) });
+    } else $('num-plan').textContent = '';
+    schedulePreview();
+  }
+  $('dl-extras').addEventListener('click', e => { if (e.target.closest('[data-goto]')) { selectTab('extra'); $('tab-extra').focus(); } });
+
+  // podgląd jednej strony z numerem i znakiem wodnym (te same wzory położenia co w PDF)
+  let pvTimer = null, pvToken = 0;
+  function schedulePreview() { clearTimeout(pvTimer); pvTimer = setTimeout(drawStampPreview, 150); }
+  async function drawStampPreview() {
+    const box = $('stamp-pv');
+    const wmOn = S.wm && S.wm.text.trim();
+    if ($('p-extra').hidden || !S.pages.length || (!S.num && !wmOn)) { box.hidden = true; return; }
+    const token = ++pvToken;
+    // pokazujemy pierwszą zaznaczoną stronę, a gdy nic nie zaznaczono – pierwszą ponumerowaną
+    const plan = S.num ? C.numberPlan(S.pages.length, S.num) : [];
+    let i = S.pages.findIndex(p => S.sel.has(p.uid));
+    if (i < 0) i = Math.max(0, plan.findIndex(Boolean));
+    const p = S.pages[i];
+    let cv;
+    try {
+      await document.fonts.load('20px "OwnPDF Noto"');
+      cv = await rasterize(p, { maxPx: 560 });
+    } catch (e) { console.warn(e); return; }
+    if (token !== pvToken) return;
+    const vis = pageVisualSize(p);
+    const k = cv.width / vis.w; // px na pt
+    const ctx = cv.getContext('2d');
+    ctx.textBaseline = 'alphabetic';
+    const drawAt = (text, vx, vy, size, angle, color, alpha) => {
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = color;
+      ctx.font = size * k + 'px "OwnPDF Noto", sans-serif';
+      ctx.translate(vx * k, (vis.h - vy) * k);
+      ctx.rotate((-angle * Math.PI) / 180);
+      ctx.fillText(text, 0, 0);
+      ctx.restore();
+    };
+    const width = (text, size) => { ctx.font = size + 'px "OwnPDF Noto", sans-serif'; return ctx.measureText(text).width; };
+    const wmHere = wmOn && (S.wm.scope !== 'sel' || S.sel.has(p.uid));
+    if (wmHere) {
+      const text = S.wm.text.replace(/\s+/g, ' ').trim();
+      const s = C.watermarkSpot(vis.w, vis.h, width(text, S.wm.size), S.wm.size, S.wm.angle);
+      drawAt(text, s.vx, s.vy, s.size, S.wm.angle, S.wm.color, S.wm.opacity);
+    }
+    const label = plan[i] ? C.numberLabel(S.num.format, plan[i].n, plan[i].total, LANG) : '';
+    if (label) {
+      const s = C.numberSpot(S.num.pos, vis.w, vis.h, width(label, S.num.size), S.num.size);
+      drawAt(label, s.vx, s.vy, S.num.size, 0, '#29292e', 1);
+    }
+    const out = $('stamp-pv-c');
+    out.width = cv.width; out.height = cv.height;
+    out.getContext('2d').drawImage(cv, 0, 0);
+    cv.width = cv.height = 0;
+    $('stamp-pv-d').textContent = t('stampPvD', { n: i + 1, num: label || '—', wm: wmHere ? t('yes') : t('no') });
+    box.hidden = false;
+  }
+  /** Rozmiar strony tak, jak ją widać (pt, po obrocie). */
+  function pageVisualSize(p) {
+    let w, h, r = p.rot || 0;
+    if (p.blank) { w = p.blank.w; h = p.blank.h; }
+    else {
+      const src = S.sources.get(p.src);
+      if (src.kind === 'image') { const L = imgLayout(src); w = L.pageW; h = L.pageH; }
+      else { const z = src.sizes[p.index]; w = z.w; h = z.h; r += z.rot || 0; }
+    }
+    return C.rotatedSize(w, h, r);
+  }
+
+  $('p-extra').addEventListener('input', () => { readExtras(); renderExtras(); });
+  $('p-extra').addEventListener('change', () => { readExtras(); renderExtras(); });
+  $('wm-on').addEventListener('change', () => {
+    if ($('wm-on').checked && !$('wm-text').value.trim()) { $('wm-text').value = C.watermarkSuggestion(LANG); readExtras(); renderExtras(); }
+    if ($('wm-on').checked) { $('wm-text').focus(); $('wm-text').select(); }
+  });
+  document.addEventListener('ownpdf:sel', renderExtras); // także po render() – zaznaczenie zmienia podgląd i opis
+  document.addEventListener('ownpdf:lang', renderExtras);
+
+  // skan dokumentu tożsamości → podpowiedź znaku wodnego (raz na sesję)
+  let wmHinted = false;
+  document.addEventListener('ownpdf:images-added', () => {
+    if (wmHinted || S.wm) return;
+    wmHinted = true;
+    notice(esc(t('wmHint')), 'info', [{
+      label: t('wmHintBtn'),
+      run: () => { $('wm-on').checked = true; $('wm-on').dispatchEvent(new Event('change', { bubbles: true })); selectTab('extra'); $('wm-text').focus(); $('wm-text').select(); }
+    }]);
+  });
+
   // ============================================================ Panel narzędzi (zakładki)
   function selectTab(name) {
     $$('#ptabs [role=tab]').forEach(b => {
@@ -1168,6 +1301,7 @@
       b.tabIndex = on ? 0 : -1;
       $(b.getAttribute('aria-controls')).hidden = !on;
     });
+    if (name === 'extra') schedulePreview();
   }
   $('ptabs').addEventListener('click', e => { const b = e.target.closest('[role=tab]'); if (b) selectTab(b.dataset.tab); });
   $('ptabs').addEventListener('keydown', e => {

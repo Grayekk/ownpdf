@@ -47,6 +47,31 @@ async function pageTexts(bytes) {
   return out;
 }
 
+/**
+ * Teksty stron z położeniem tak, jak widzi je czytelnik (po obrocie strony):
+ * [{ W, H, items: [{ str, x, y }] }] – x, y to początek tekstu w ułamkach szerokości/wysokości, (0,0) = lewy górny róg.
+ */
+async function textPositions(bytes) {
+  const lib = await pdfjs();
+  const task = lib.getDocument({ data: new Uint8Array(bytes), standardFontDataUrl: STD_FONTS, verbosity: 0 });
+  const doc = await task.promise;
+  const out = [];
+  for (let i = 1; i <= doc.numPages; i++) {
+    const page = await doc.getPage(i);
+    const vp = page.getViewport({ scale: 1 });
+    const tc = await page.getTextContent();
+    out.push({
+      W: vp.width, H: vp.height,
+      items: tc.items.filter(it => it.str.trim()).map(it => {
+        const m = lib.Util.transform(vp.transform, it.transform);
+        return { str: it.str, x: m[4] / vp.width, y: m[5] / vp.height };
+      })
+    });
+  }
+  await task.destroy();
+  return out;
+}
+
 /** Strony wyniku: rozmiar (MediaBox) i obrót. */
 async function pageInfo(bytes) {
   const doc = await PDFLib.PDFDocument.load(bytes);
@@ -89,4 +114,4 @@ async function pageContent(bytes, i = 0) {
 
 const fixture = name => new Uint8Array(fs.readFileSync(path.join(__dirname, 'fixtures', name)));
 
-module.exports = { PDFLib, makePdf, makePng, pageTexts, pageInfo, pageContent, save, fixture, OUT, pdfjs };
+module.exports = { PDFLib, makePdf, makePng, pageTexts, textPositions, pageInfo, pageContent, save, fixture, OUT, pdfjs };
