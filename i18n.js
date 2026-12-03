@@ -41,7 +41,14 @@ window.OwnPDFI18n = {
     kRot: 'rotate right / left', kDel: 'delete the selected pages', kDup: 'duplicate the selected pages', kUndo: 'undo / redo',
     kPaste: 'paste an image from the clipboard', kHelp: 'this list',
     kMouse: 'Mouse: click selects, Ctrl+click adds, Shift+click selects a range, double-click opens the preview. Drag pages and whole files to reorder them. On a phone, press and hold a page to drag it.',
-    dropOver: 'Drop to add to the workbench'
+    dropOver: 'Drop to add to the workbench',
+    extract: 'Extract the selected pages to a new file',
+    tabSplit: 'Split', splitH: 'Split into several files', splitMode: 'How to split', splitEvery: 'Every N pages',
+    splitSingle: 'One file per page', splitRanges: 'By ranges', splitN: 'Pages per file', splitR: 'Page ranges',
+    splitRPh: 'e.g. 1-3, 5, 8-10', splitRHint: 'Each range becomes a separate file. Numbers as on the workbench; “7-” means from 7 to the end.',
+    splitGo: 'Split and download', extractH: 'Extract the selected pages',
+    extractHint: 'The selected pages go into a new PDF file (in the order from the workbench).',
+    extractRm: 'Then remove them from the workbench', extractGo: 'Extract to a new PDF'
   },
 
   M: {
@@ -80,6 +87,17 @@ window.OwnPDFI18n = {
     tileLabel: ['Strona {n}: {name}, strona {p}', 'Page {n}: {name}, page {p}'],
     tileBlank: ['Strona {n}: pusta strona', 'Page {n}: blank page'],
     rotatedBy: [', obrócona o {deg}°', ', rotated by {deg}°'],
+    rangeEmpty: ['Wpisz zakresy, np. 1-3, 5, 8-10.', 'Enter ranges, e.g. 1-3, 5, 8-10.'],
+    rangeSyntax: ['Nie rozumiem „{token}”. Wpisz numery i zakresy, np. 1-3, 5, 8-10.', 'I don’t understand “{token}”. Use numbers and ranges, e.g. 1-3, 5, 8-10.'],
+    rangeZero: ['„{token}”: strony liczymy od 1.', '“{token}”: pages are numbered from 1.'],
+    rangeRange: ['„{token}”: na stole jest tylko {total} {pagesW}.', '“{token}”: there are only {total} {pagesW} on the workbench.'],
+    rangeReversed: ['„{token}”: zakres od większej do mniejszej liczby – zamień je miejscami.', '“{token}”: the range goes backwards – swap the numbers.'],
+    splitNBad: ['Podaj liczbę stron w pliku (1 lub więcej).', 'Enter the number of pages per file (1 or more).'],
+    splitPlan: ['Wynik: {n} {filesW} ({list})', 'Result: {n} {filesW} ({list})'],
+    splitPlanZip: [' – pobierzesz je razem jako ZIP.', ' – downloaded together as a ZIP.'],
+    splitting: ['Dzielę… {i} z {n}', 'Splitting… {i} of {n}'],
+    zipping: ['Pakuję ZIP… {p}%', 'Zipping… {p}%'],
+    extracted: ['Wyodrębniono: {n} {pagesW}', 'Extracted: {n} {pagesW}'],
     swUpdated: ['Dostępna nowa wersja OwnPDF – odśwież stronę, gdy skończysz.', 'A new version of OwnPDF is available – reload when you are done.']
   }
 };

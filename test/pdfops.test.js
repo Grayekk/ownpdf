@@ -82,6 +82,34 @@ test('błędne dane: pusta lista, zły numer strony, uszkodzony plik', async () 
   await assert.rejects(Ops.buildPdf(PDFLib, { sources: { z: { type: 'pdf', name: 'z.pdf', bytes: new TextEncoder().encode('to nie jest PDF') } }, pages: [pg('z', 0)] }), e => e.code === 'broken');
 });
 
+test('dzielenie: co 2 strony, zakresy i każda strona osobno', async () => {
+  const Core = require('../lib/core.js');
+  const s = await sources();
+  const pages = [pg('a', 0), pg('a', 1), pg('a', 2), pg('b', 0), pg('b', 1, 90)];
+  let groups = Core.splitPlan('every', 5, { n: 2 });
+  let files = await Ops.splitPdf(PDFLib, { sources: s, pages, groups, names: Core.splitNames('umowa', groups, 5) });
+  assert.deepEqual(files.map(f => f.name), ['umowa-1-2.pdf', 'umowa-3-4.pdf', 'umowa-5.pdf']);
+  assert.deepEqual(await pageTexts(files[1].bytes), ['A 3', 'B 1']);
+  assert.equal((await pageInfo(files[2].bytes))[0].rot, 90, 'obrót zachowany po podziale');
+  files.forEach(f => save('podzial-' + f.name, f.bytes));
+
+  groups = Core.splitPlan('ranges', 5, { ranges: Core.parseRanges('1-3, 5', 5).ranges });
+  files = await Ops.splitPdf(PDFLib, { sources: s, pages, groups, names: Core.splitNames('x', groups, 5) });
+  assert.deepEqual(await Promise.all(files.map(f => pageTexts(f.bytes))), [['A 1', 'A 2', 'A 3'], ['B 2']]);
+
+  const seen = [];
+  groups = Core.splitPlan('single', 5);
+  files = await Ops.splitPdf(PDFLib, { sources: s, pages, groups, names: Core.splitNames('x', groups, 5) }, (i, n) => seen.push(i + '/' + n));
+  assert.equal(files.length, 5);
+  assert.deepEqual(seen, ['1/5', '2/5', '3/5', '4/5', '5/5'], 'postęp po każdym pliku');
+});
+
+test('wyodrębnianie: zaznaczone strony (w kolejności stołu) do nowego pliku', async () => {
+  const s = await sources();
+  const out = await Ops.buildPdf(PDFLib, { sources: s, pages: [pg('b', 1), pg('a', 1)] });
+  assert.deepEqual(await pageTexts(out), ['B 2', 'A 2']);
+});
+
 test('rozmiary stron i obrót z pliku (pageSizes)', async () => {
   const bytes = await makePdf(2, { size: i => (i === 1 ? [595.28, 841.89] : [612, 792]), rot: 90 });
   const sizes = await Ops.inspect(PDFLib, bytes);

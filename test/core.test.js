@@ -95,6 +95,56 @@ test('addRotation i rotatedSize', () => {
   assert.deepEqual(C.rotatedSize(595, 842, 180), { w: 595, h: 842 });
 });
 
+// ------------------------------------------------------------------ zakresy i dzielenie
+test('parseRanges: typowe wpisy', () => {
+  assert.deepEqual(C.parseRanges('1-3, 5, 8-10', 12), { ok: true, ranges: [{ from: 1, to: 3 }, { from: 5, to: 5 }, { from: 8, to: 10 }] });
+  assert.deepEqual(C.parseRanges(' 2 ', 3).ranges, [{ from: 2, to: 2 }]);
+  assert.deepEqual(C.parseRanges('1 – 3;4', 5).ranges, [{ from: 1, to: 3 }, { from: 4, to: 4 }], 'półpauza i średnik');
+  assert.deepEqual(C.parseRanges('1-2 4-5', 5).ranges, [{ from: 1, to: 2 }, { from: 4, to: 5 }], 'spacja jako separator');
+});
+
+test('parseRanges: „7-” do końca i „-3” od początku', () => {
+  assert.deepEqual(C.parseRanges('7-', 10).ranges, [{ from: 7, to: 10 }]);
+  assert.deepEqual(C.parseRanges('-3', 10).ranges, [{ from: 1, to: 3 }]);
+});
+
+test('parseRanges: błędy z kodem i fragmentem, który jest zły', () => {
+  assert.deepEqual(C.parseRanges('', 5).error, { code: 'empty', token: '' });
+  assert.deepEqual(C.parseRanges('1-3, abc', 5).error, { code: 'syntax', token: 'abc' });
+  assert.deepEqual(C.parseRanges('1--3', 5).error, { code: 'syntax', token: '1--3' });
+  assert.deepEqual(C.parseRanges('-', 5).error, { code: 'syntax', token: '-' });
+  assert.deepEqual(C.parseRanges('0-2', 5).error, { code: 'zero', token: '0-2' });
+  assert.deepEqual(C.parseRanges('4-9', 5).error, { code: 'range', token: '4-9' });
+  assert.deepEqual(C.parseRanges('6', 5).error, { code: 'range', token: '6' });
+  assert.deepEqual(C.parseRanges('5-2', 5).error, { code: 'reversed', token: '5-2' });
+  assert.deepEqual(C.parseRanges('1.5', 5).error, { code: 'syntax', token: '1.5' });
+});
+
+test('splitPlan: co N stron (ostatni plik krótszy)', () => {
+  assert.deepEqual(C.splitPlan('every', 7, { n: 3 }), [[0, 1, 2], [3, 4, 5], [6]]);
+  assert.deepEqual(C.splitPlan('every', 4, { n: 10 }), [[0, 1, 2, 3]]);
+  assert.throws(() => C.splitPlan('every', 4, { n: 0 }));
+  assert.throws(() => C.splitPlan('every', 4, { n: 'x' }));
+});
+
+test('splitPlan: każda strona osobno i według zakresów', () => {
+  assert.deepEqual(C.splitPlan('single', 3), [[0], [1], [2]]);
+  const r = C.parseRanges('1-2, 4, 2-3', 4).ranges;
+  assert.deepEqual(C.splitPlan('ranges', 4, { ranges: r }), [[0, 1], [3], [1, 2]], 'zakresy mogą się nakładać');
+  assert.deepEqual(C.splitPlan('single', 0), []);
+});
+
+test('splitNames: zera wiodące, polskie litery, powtórzenia', () => {
+  assert.deepEqual(C.splitNames('Umowa łódzka.pdf', [[0, 1, 2], [3]], 12), ['Umowa łódzka-01-03.pdf', 'Umowa łódzka-04.pdf']);
+  assert.deepEqual(C.splitNames('x', [[0], [0]], 5), ['x-1.pdf', 'x-1(2).pdf']);
+  assert.deepEqual(C.splitNames('', [[99]], 100), ['dokument-100.pdf']);
+});
+
+test('describeGroups: krótki opis planu', () => {
+  assert.equal(C.describeGroups([[0, 1, 2], [3], [4, 5]]), '1–3, 4, 5–6');
+  assert.equal(C.describeGroups(C.splitPlan('single', 9), 3), '1, 2, 3, …');
+});
+
 // ------------------------------------------------------------------ różne
 test('formatBytes i plural po polsku i angielsku', () => {
   assert.equal(C.formatBytes(512), '512 B');

@@ -177,6 +177,7 @@ body.has-files .work{grid-template-columns:minmax(0,1fr) 340px;padding-top:8px}
 .ptabs [role=tab][aria-selected=true] svg{color:var(--brand)}
 .pbody{padding:16px;overflow:auto}
 .pbody h3{font-size:16px;margin:0 0 10px}
+.pbody h3.sep{margin-top:22px;padding-top:16px;border-top:1px solid var(--line)}
 .field{margin-bottom:14px}
 .field>label,.lbl{display:block;font-weight:650;font-size:15px;margin-bottom:6px}
 input[type=text],input[type=number],select,textarea{width:100%;min-height:44px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);font-size:16px}

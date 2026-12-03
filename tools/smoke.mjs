@@ -10,6 +10,7 @@ import { serve, ROOT } from './serve.mjs';
 
 const require = createRequire(import.meta.url);
 const H = require('../test/helpers.js');
+const JSZip = require('jszip');
 const SHOTS = process.argv[2] || null;
 if (SHOTS) await mkdir(SHOTS, { recursive: true });
 const FIX = join(H.OUT, 'smoke');
@@ -149,6 +150,32 @@ try {
   await tile(4).click({ modifiers: ['Shift'] });
   r = await downloadTexts(page, '#dl-sel');
   ok(r.texts.length === 2 && /zaznaczone\.pdf$/.test(r.name), 'pobierz zaznaczone: 2 strony, nazwa z „-zaznaczone”');
+
+  // dzielenie: zakresy z walidacją → ZIP
+  await page.click('#tab-split');
+  await page.check('input[name=split][value=ranges]', { force: true });
+  await page.fill('#split-r', '1-3, 9');
+  await page.locator('#split-r').blur();
+  ok(/tylko 7 stron/.test(await page.locator('#split-err').textContent()) && await page.getAttribute('#split-r', 'aria-invalid') === 'true', 'podział: błąd „na stole jest tylko 7 stron”');
+  await page.fill('#split-r', '1-3, 5');
+  ok(/Wynik: 2 pliki \(1–3, 5\)/.test(await page.locator('#split-plan').textContent()), 'podział: podgląd planu');
+  let [dl] = await Promise.all([page.waitForEvent('download'), page.click('#split-go')]);
+  const zip = await JSZip.loadAsync(await readFile(await dl.path()));
+  const names = Object.keys(zip.files).sort();
+  ok(/\.zip$/.test(dl.suggestedFilename()) && names.length === 2 && names[0] === 'Umowa najmu-ownpdf-1-3.pdf', 'podział: ZIP z 2 plikami (' + names.join(', ') + ')');
+  ok((await H.pageTexts(await zip.file(names[0]).async('uint8array'))).join('|') === 'A 1|A 1|', 'podział: pierwszy plik ma strony 1–3 (A 1, jej duplikat, pusta)');
+  await page.check('input[name=split][value=every]', { force: true });
+  await page.fill('#split-n', '7');
+  [dl] = await Promise.all([page.waitForEvent('download'), page.click('#split-go')]);
+  ok(/\.pdf$/.test(dl.suggestedFilename()), 'podział na 1 plik → zwykły PDF zamiast ZIP');
+  // wyodrębnij zaznaczone i usuń ze stołu
+  await tile(5).click();
+  await tile(6).click({ modifiers: ['Shift'] });
+  await page.check('#extract-rm');
+  r = await (async () => { const [d] = await Promise.all([page.waitForEvent('download'), page.click('#extract-go')]); return { name: d.suggestedFilename(), texts: await H.pageTexts(await readFile(await d.path())) }; })();
+  ok(r.texts.join('|') === 'B 1|B 2' && /wyodrebnione\.pdf$/.test(r.name) && await page.locator('#grid .tile').count() === 5, 'wyodrębnij: nowy PDF z 2 stronami, usunięte ze stołu');
+  await page.keyboard.press('Control+z');
+  await page.click('#tab-dl');
 
   // podgląd
   await tile(0).dblclick();

@@ -28,10 +28,30 @@ const handlers = {
   clear() { for (const k of Object.keys(sources)) delete sources[k]; return true; },
 
   /** Jeden PDF z listy stron. */
-  async build({ pages, meta }) {
-    return OwnPDFOps.buildPdf(PDFLib, { sources, pages, meta });
+  async build(args) {
+    return OwnPDFOps.buildPdf(PDFLib, Object.assign({}, args, { sources }));
+  },
+
+  /** Podział na kilka plików → jeden PDF (gdy grupa jest jedna) albo ZIP. */
+  async split(args, progress) {
+    const files = await OwnPDFOps.splitPdf(PDFLib, Object.assign({}, args, { sources }), (i, n) => progress({ step: 'pdf', i, n }));
+    if (files.length === 1) return { single: files[0] };
+    return { zip: await zipFiles(files, progress) };
+  },
+
+  /** Spakowanie gotowych plików (np. obrazów stron) do ZIP. */
+  async zip({ files }, progress) {
+    return zipFiles(files, progress);
   }
 };
+
+async function zipFiles(files, progress) {
+  need('vendor/jszip/jszip.min.js');
+  const z = new JSZip();
+  for (const f of files) z.file(f.name, f.bytes, { binary: true });
+  // PDF-y i obrazy są już skompresowane – STORE jest szybsze i daje prawie ten sam rozmiar
+  return z.generateAsync({ type: 'uint8array', compression: 'STORE' }, m => progress && progress({ step: 'zip', percent: Math.round(m.percent) }));
+}
 
 self.onmessage = async e => {
   const { id, cmd, args } = e.data || {};
@@ -41,7 +61,8 @@ self.onmessage = async e => {
     const result = await handlers[cmd](args || {}, progress);
     const transfer = [];
     if (result instanceof Uint8Array) transfer.push(result.buffer);
-    else if (result && Array.isArray(result.files)) result.files.forEach(f => f.bytes instanceof Uint8Array && transfer.push(f.bytes.buffer));
+    else if (result && result.zip instanceof Uint8Array) transfer.push(result.zip.buffer);
+    else if (result && result.single && result.single.bytes instanceof Uint8Array) transfer.push(result.single.bytes.buffer);
     self.postMessage({ id, ok: true, result }, transfer);
   } catch (err) {
     self.postMessage({ id, ok: false, error: { code: (err && err.code) || 'error', info: err && err.info, message: String((err && err.message) || err) } });

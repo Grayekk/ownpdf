@@ -411,6 +411,7 @@
     renderSelection();
     $('undo').disabled = !S.undo.length;
     $('redo').disabled = !S.redo.length;
+    document.dispatchEvent(new CustomEvent('ownpdf:render'));
   }
 
   function makeTile(p) {
@@ -495,6 +496,8 @@
     const n = S.sel.size;
     $$('[data-needs-sel]').forEach(b => { b.disabled = n === 0 && !(b.closest('.tb') && S.focus); });
     $('dl-sel').disabled = n === 0;
+    $('extract-go').disabled = n === 0;
+    $('extract').disabled = n === 0;
     $('selbar').hidden = n === 0;
     document.body.classList.toggle('sel-on', n > 0);
     $('selbar-n').textContent = t('selbar', { n });
@@ -927,6 +930,79 @@
     try { await navigator.share({ files: [file], title: name }); }
     catch (e) { if (e && e.name !== 'AbortError') { saveBlob(blob, name); toast(t('shareFail')); } }
   }
+
+  // ============================================================ Dzielenie i wyodrębnianie
+  const splitMode = () => (document.querySelector('input[name=split]:checked') || {}).value || 'every';
+  /** Aktualny plan podziału albo { error } – do podglądu pod formularzem i do samego podziału. */
+  function currentSplit() {
+    const total = S.pages.length;
+    const mode = splitMode();
+    if (mode === 'every') {
+      const n = Number($('split-n').value);
+      if (!Number.isInteger(n) || n < 1) return { error: t('splitNBad'), field: 'split-n' };
+      return { groups: C.splitPlan('every', total, { n }) };
+    }
+    if (mode === 'single') return { groups: C.splitPlan('single', total) };
+    const r = C.parseRanges($('split-r').value, total);
+    if (!r.ok) {
+      const code = r.error.code;
+      const key = { empty: 'rangeEmpty', syntax: 'rangeSyntax', zero: 'rangeZero', range: 'rangeRange', reversed: 'rangeReversed' }[code];
+      return { error: t(key, { token: r.error.token, total, pagesW: pl(total, 'pages') }), field: 'split-r', quiet: code === 'empty' };
+    }
+    return { groups: C.splitPlan('ranges', total, { ranges: r.ranges }) };
+  }
+  function renderSplit(showErrors) {
+    const mode = splitMode();
+    $('split-n-f').hidden = mode !== 'every';
+    $('split-r-f').hidden = mode !== 'ranges';
+    const plan = currentSplit();
+    ['split-n', 'split-r'].forEach(id => $(id).removeAttribute('aria-invalid'));
+    if (plan.error) {
+      $('split-err').textContent = plan.quiet && !showErrors ? '' : plan.error;
+      if (!plan.quiet || showErrors) $(plan.field).setAttribute('aria-invalid', 'true');
+      $('split-plan').textContent = '';
+      return plan;
+    }
+    $('split-err').textContent = '';
+    const n = plan.groups.length;
+    $('split-plan').textContent = n ? t('splitPlan', { n, filesW: pl(n, 'files'), list: C.describeGroups(plan.groups) }) + (n > 1 ? t('splitPlanZip') : '') : '';
+    return plan;
+  }
+  async function doSplit() {
+    if (!S.pages.length) { toast(t('emptyBench')); return; }
+    const plan = renderSplit(true);
+    if (plan.error) { $(plan.field).focus(); return; }
+    const base = $('out-name').value.replace(/\.pdf$/i, '') || C.baseName(firstSourceName());
+    const names = C.splitNames(base, plan.groups, S.pages.length);
+    try {
+      const res = await withBusy(t('splitting', { i: 0, n: plan.groups.length }), () =>
+        rpc('split', Object.assign({ pages: pagesPayload(S.pages), groups: plan.groups, names }, exportOptions()), [], p => {
+          $('busy-t').textContent = p.step === 'zip' ? t('zipping', { p: p.percent }) : t('splitting', { i: p.i, n: p.n });
+        }));
+      if (res.single) { saveBlob(new Blob([res.single.bytes], { type: 'application/pdf' }), res.single.name); toast(t('downloaded', { name: res.single.name })); }
+      else { const zn = C.ensureExt(base, 'zip'); saveBlob(new Blob([res.zip], { type: 'application/zip' }), zn); toast(t('downloaded', { name: zn })); }
+    } catch (e) { reportError(e); }
+  }
+  async function extract() {
+    const list = S.pages.filter(p => S.sel.has(p.uid));
+    if (!list.length) { toast(t('noSel')); return; }
+    try {
+      const name = outName(LANG === 'en' ? '-extracted' : '-wyodrebnione');
+      saveBlob(await buildBlob(list), name);
+      toast(t('extracted', { n: list.length, pagesW: pl(list.length, 'pages') }));
+      if ($('extract-rm').checked) removePages(list.map(p => p.uid));
+    } catch (e) { reportError(e); }
+  }
+  $('split-mode').addEventListener('change', () => renderSplit(false));
+  $('split-n').addEventListener('input', () => renderSplit(true));
+  $('split-r').addEventListener('input', () => renderSplit(false));
+  $('split-r').addEventListener('blur', () => renderSplit(true));
+  $('split-r').addEventListener('keydown', e => { if (e.key === 'Enter') doSplit(); });
+  $('split-go').addEventListener('click', doSplit);
+  $('extract-go').addEventListener('click', extract);
+  $('extract').addEventListener('click', extract);
+  document.addEventListener('ownpdf:render', () => renderSplit(false));
+  document.addEventListener('ownpdf:lang', () => renderSplit(false));
 
   // ============================================================ Panel narzędzi (zakładki)
   function selectTab(name) {
