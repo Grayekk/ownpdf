@@ -1,0 +1,23 @@
+{
+  "name": "ownpdf",
+  "version": "1.0.0",
+  "private": true,
+  "description": "OwnPDF – darmowe narzędzia PDF działające w 100% lokalnie w przeglądarce. Narzędzia deweloperskie i testy (nic z node_modules nie trafia na stronę – biblioteki strony są w vendor/).",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test \"test/*.test.js\"",
+    "check": "node tools/check.mjs",
+    "smoke": "node tools/smoke.mjs",
+    "assets": "node tools/render-assets.mjs",
+    "vendor": "node tools/vendor.mjs",
+    "serve": "node tools/serve.mjs 8080"
+  },
+  "devDependencies": {
+    "@pdf-lib/fontkit": "1.1.1",
+    "docx-to-pdf-wasm": "0.1.0",
+    "jszip": "3.10.2",
+    "pdf-lib": "1.17.1",
+    "pdfjs-dist": "6.5.438",
+    "playwright-core": "^1.65.2"
+  }
+}

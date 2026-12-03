@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' blob: data:; manifest-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Połącz PDF, podziel PDF, Word na PDF – za darmo, bez wysyłania plików | OwnPDF</title>
+<meta name="description" content="Darmowe narzędzia PDF, które działają w 100% w Twojej przeglądarce: połącz i podziel PDF, obróć i usuń strony, zdjęcia na PDF, Word i Excel na PDF, numery stron, znak wodny. Pliki nigdy nie opuszczają urządzenia – bez konta, limitów i reklam.">
+<meta name="theme-color" content="#ff7a1a">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#bench" data-i18n="skip">Przejdź do stołu roboczego</a>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></symbol>
+  <symbol id="i-rotl" viewBox="0 0 24 24"><path d="M3 4v6h6"/><path d="M3.5 15a9 9 0 1 0 2.2-9.4L3 10"/></symbol>
+  <symbol id="i-rotr" viewBox="0 0 24 24"><path d="M21 4v6h-6"/><path d="M20.5 15a9 9 0 1 1-2.2-9.4L21 10"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+  <symbol id="i-blank" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9 14h6"/></symbol>
+  <symbol id="i-extract" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 15l3-3 3 3M12 12v6"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></symbol>
+  <symbol id="i-zoom" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4M11 8v6M8 11h6"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+  <symbol id="i-merge" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h3M16 3h3a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-3M12 13v8M9 18l3 3 3-3M8 8h8"/></symbol>
+  <symbol id="i-split" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="18" rx="1.5"/><rect x="14" y="3" width="7" height="18" rx="1.5"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></symbol>
+  <symbol id="i-hash" viewBox="0 0 24 24"><path d="M5 9h14M5 15h14M10 4 8 20M16 4l-2 16"/></symbol>
+  <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-plane" viewBox="0 0 24 24"><path d="M10 14 3 11l1.5-1.5 7 1 4-4.5a2 2 0 0 1 3 3L14 13l1 7-1.5 1.5-3-7"/></symbol>
+  <symbol id="i-grip" viewBox="0 0 24 24"><circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/></symbol>
+  <symbol id="i-rot180" viewBox="0 0 24 24"><path d="M21 4v6h-6"/><path d="M21 10A9 9 0 1 0 12 21"/></symbol>
+</svg>
+
+<header class="wrap top">
+  <a class="brand" href="./" aria-label="OwnPDF – strona główna" data-i18n-al="homeLabel"><img src="logo.svg" alt="" width="36" height="36">OwnPDF</a>
+  <div class="top-r">
+    <button type="button" class="icon-btn" id="keys-open" aria-haspopup="dialog" aria-label="Skróty klawiszowe" data-i18n-al="keysLabel" title="Skróty klawiszowe (?)" data-i18n-title="keysLabel"><svg><use href="#i-help"/></svg></button>
+    <nav class="lang" aria-label="Język / Language"><a href="?lang=pl" lang="pl" data-l="pl">PL</a><a href="?lang=en" lang="en" data-l="en">EN</a></nav>
+  </div>
+</header>
+
+<section class="wrap hero" id="hero">
+  <p class="kicker"><i aria-hidden="true"></i><span data-i18n="kicker">Za darmo · bez konta · bez limitów · działa offline</span></p>
+  <h1 data-i18n="h1">Narzędzia PDF, w których <em>Twój PDF zostaje u Ciebie</em></h1>
+  <p class="lead" data-i18n="lead">Wrzuć PDF-y, zdjęcia i dokumenty Office na jeden stół roboczy, ułóż strony, jak chcesz, i pobierz wynik. Wszystko dzieje się w Twojej przeglądarce – pliki nigdzie nie są wysyłane.</p>
+</section>
+
+<main class="wrap work" id="app">
+  <section class="card bench" id="bench" tabindex="-1" aria-labelledby="h-bench">
+    <h2 id="h-bench" class="sr-only" data-i18n="hBench">Stół roboczy</h2>
+
+    <div class="drop" id="drop">
+      <svg class="drop-ico" aria-hidden="true"><use href="#i-upload"/></svg>
+      <p class="drop-t" data-i18n="dropT">Upuść tutaj pliki</p>
+      <p class="drop-s" data-i18n="dropS">PDF, zdjęcia (JPG, PNG, WebP) oraz Word, Excel, PowerPoint, OpenDocument, RTF i TXT – kilka naraz</p>
+      <button type="button" class="btn primary big" id="pick"><svg><use href="#i-plus"/></svg><span data-i18n="pick">Wybierz pliki</span></button>
+      <p class="drop-h" data-i18n="dropH">albo wklej zdjęcie ze schowka (Ctrl+V)</p>
+      <p class="drop-priv"><svg aria-hidden="true"><use href="#i-lock"/></svg><span data-i18n="dropPriv">Pliki zostają na Twoim urządzeniu</span></p>
+    </div>
+    <input type="file" id="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.docx,.xlsx,.pptx,.odt,.ods,.odp,.rtf,.txt,.doc,.xls,.ppt,.csv,application/pdf,image/jpeg,image/png,image/webp" hidden>
+
+    <div class="tb" id="toolbar" role="toolbar" aria-label="Operacje na stronach" data-i18n-al="tbLabel" hidden>
+      <div class="tb-g">
+        <button type="button" class="btn small" id="add"><svg><use href="#i-plus"/></svg><span data-i18n="add">Dodaj pliki</span></button>
+      </div>
+      <div class="tb-g">
+        <button type="button" class="icon-btn" id="undo" aria-label="Cofnij (Ctrl+Z)" data-i18n-al="undo" title="Cofnij (Ctrl+Z)" data-i18n-title="undo"><svg><use href="#i-undo"/></svg></button>
+        <button type="button" class="icon-btn" id="redo" aria-label="Ponów (Ctrl+Y)" data-i18n-al="redo" title="Ponów (Ctrl+Y)" data-i18n-title="redo"><svg><use href="#i-redo"/></svg></button>
+      </div>
+      <div class="tb-g" role="group" aria-label="Zaznaczanie" data-i18n-al="selLabel">
+        <span class="tb-l" data-i18n="selShort">Zaznacz:</span>
+        <button type="button" class="btn small ghost" id="sel-all" data-i18n="selAll">wszystkie</button>
+        <button type="button" class="btn small ghost" id="sel-odd" data-i18n="selOdd">nieparzyste</button>
+        <button type="button" class="btn small ghost" id="sel-even" data-i18n="selEven">parzyste</button>
+        <button type="button" class="btn small ghost" id="sel-none" data-i18n="selNone">odznacz</button>
+      </div>
+      <div class="tb-g" role="group" aria-label="Zaznaczone strony" data-i18n-al="selActions">
+        <button type="button" class="icon-btn" id="rot-l" data-needs-sel aria-label="Obróć w lewo (Shift+R)" data-i18n-al="rotL" title="Obróć w lewo (Shift+R)" data-i18n-title="rotL"><svg><use href="#i-rotl"/></svg></button>
+        <button type="button" class="icon-btn" id="rot-r" data-needs-sel aria-label="Obróć w prawo (R)" data-i18n-al="rotR" title="Obróć w prawo (R)" data-i18n-title="rotR"><svg><use href="#i-rotr"/></svg></button>
+        <button type="button" class="icon-btn" id="rot-180" data-needs-sel aria-label="Obróć o 180°" data-i18n-al="rot180" title="Obróć o 180°" data-i18n-title="rot180"><svg><use href="#i-rot180"/></svg></button>
+        <button type="button" class="icon-btn" id="dup" data-needs-sel aria-label="Duplikuj (Ctrl+D)" data-i18n-al="dup" title="Duplikuj (Ctrl+D)" data-i18n-title="dup"><svg><use href="#i-copy"/></svg></button>
+        <button type="button" class="icon-btn" id="blank" aria-label="Wstaw pustą stronę" data-i18n-al="blank" title="Wstaw pustą stronę" data-i18n-title="blank"><svg><use href="#i-blank"/></svg></button>
+        <button type="button" class="icon-btn danger" id="del" data-needs-sel aria-label="Usuń (Delete)" data-i18n-al="del" title="Usuń (Delete)" data-i18n-title="del"><svg><use href="#i-trash"/></svg></button>
+      </div>
+    </div>
+
+    <ul class="files" id="files" aria-label="Pliki na stole" data-i18n-al="filesLabel" hidden></ul>
+    <div class="notices" id="notices" aria-live="polite"></div>
+    <div class="grid" id="grid" role="listbox" aria-multiselectable="true" aria-label="Strony – strzałki: ruch, spacja: zaznacz, Ctrl+strzałki: przesuń, Enter: podgląd" data-i18n-al="gridLabel" tabindex="0" hidden></div>
+
+    <div class="status" id="status" hidden>
+      <p id="status-t" aria-live="polite"></p>
+      <button type="button" class="btn small ghost danger-t" id="clear" data-i18n="clear">Wyczyść stół</button>
+    </div>
+  </section>
+
+  <aside class="card panel" id="panel" aria-label="Narzędzia" data-i18n-al="panelLabel" hidden>
+    <div class="ptabs" role="tablist" id="ptabs" aria-label="Narzędzia" data-i18n-al="panelLabel">
+      <button type="button" role="tab" id="tab-dl" aria-controls="p-dl" aria-selected="true" data-tab="dl"><svg aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="tabDl">Pobierz</span></button>
+    </div>
+
+    <section class="pbody" role="tabpanel" id="p-dl" aria-labelledby="tab-dl">
+      <div class="field">
+        <label for="out-name" data-i18n="outName">Nazwa pliku</label>
+        <input type="text" id="out-name" spellcheck="false" autocomplete="off">
+      </div>
+      <button type="button" class="btn primary wide" id="dl-all"><svg><use href="#i-download"/></svg><span data-i18n="dlAll">Pobierz PDF</span></button>
+      <div class="row2">
+        <button type="button" class="btn" id="dl-sel" data-needs-sel><svg><use href="#i-extract"/></svg><span data-i18n="dlSel">Pobierz zaznaczone</span></button>
+        <button type="button" class="btn" id="share" hidden><svg><use href="#i-share"/></svg><span data-i18n="share">Udostępnij</span></button>
+      </div>
+      <p class="hint" id="dl-hint" data-i18n="dlHint">Wszystkie strony ze stołu, w tej kolejności, w jednym pliku PDF.</p>
+    </section>
+  </aside>
+</main>
+
+<div class="selbar" id="selbar" role="toolbar" aria-label="Zaznaczone strony" data-i18n-al="selActions" hidden>
+  <span id="selbar-n"></span>
+  <button type="button" class="icon-btn" data-act="rot-r" aria-label="Obróć w prawo" data-i18n-al="rotRShort"><svg><use href="#i-rotr"/></svg></button>
+  <button type="button" class="icon-btn" data-act="dup" aria-label="Duplikuj" data-i18n-al="dupShort"><svg><use href="#i-copy"/></svg></button>
+  <button type="button" class="icon-btn" data-act="dl-sel" aria-label="Pobierz zaznaczone" data-i18n-al="dlSel"><svg><use href="#i-extract"/></svg></button>
+  <button type="button" class="icon-btn danger" data-act="del" aria-label="Usuń" data-i18n-al="delShort"><svg><use href="#i-trash"/></svg></button>
+  <button type="button" class="icon-btn" data-act="sel-none" aria-label="Odznacz" data-i18n-al="selNoneL"><svg><use href="#i-x"/></svg></button>
+</div>
+
+<section class="wrap info" id="info" aria-labelledby="h-can">
+  <div id="tiles-wrap">
+    <h2 id="h-can" data-i18n="canH">Co możesz zrobić</h2>
+    <p class="sub" data-i18n="canSub">Kliknij kafelek i wybierz pliki – wszystko dzieje się na jednym stole, bez wgrywania pliku od nowa przy każdej operacji.</p>
+    <ul class="tiles" id="tiles">
+      <li><button type="button" data-tool="merge"><svg aria-hidden="true"><use href="#i-merge"/></svg><b data-i18n="tMerge">Połącz PDF</b><span data-i18n="tMergeS">kilka plików w jeden</span></button></li>
+      <li><button type="button" data-tool="split"><svg aria-hidden="true"><use href="#i-split"/></svg><b data-i18n="tSplit">Podziel PDF</b><span data-i18n="tSplitS">co N stron, zakresy, każda osobno</span></button></li>
+      <li><button type="button" data-tool="rotate"><svg aria-hidden="true"><use href="#i-rotr"/></svg><b data-i18n="tRotate">Obróć strony</b><span data-i18n="tRotateS">90°, 180°, 270°</span></button></li>
+      <li><button type="button" data-tool="delete"><svg aria-hidden="true"><use href="#i-trash"/></svg><b data-i18n="tDelete">Usuń strony</b><span data-i18n="tDeleteS">i zmień ich kolejność</span></button></li>
+      <li><button type="button" data-tool="img2pdf"><svg aria-hidden="true"><use href="#i-image"/></svg><b data-i18n="tImg">Zdjęcia → PDF</b><span data-i18n="tImgS">JPG, PNG, WebP, skany z telefonu</span></button></li>
+      <li><button type="button" data-tool="pdf2img"><svg aria-hidden="true"><use href="#i-image"/></svg><b data-i18n="tPdfImg">PDF → zdjęcia</b><span data-i18n="tPdfImgS">JPG lub PNG, do 300 DPI</span></button></li>
+      <li><button type="button" data-tool="office"><svg aria-hidden="true"><use href="#i-doc"/></svg><b data-i18n="tOffice">Word/Excel → PDF</b><span data-i18n="tOfficeS">DOCX, XLSX, PPTX, ODT…</span></button></li>
+      <li><button type="button" data-tool="numbers"><svg aria-hidden="true"><use href="#i-hash"/></svg><b data-i18n="tNum">Numery stron</b><span data-i18n="tNumS">„Strona 1 z 10” z polskimi znakami</span></button></li>
+      <li><button type="button" data-tool="watermark"><svg aria-hidden="true"><use href="#i-drop"/></svg><b data-i18n="tWm">Znak wodny</b><span data-i18n="tWmS">np. „KOPIA – tylko do wglądu”</span></button></li>
+    </ul>
+  </div>
+
+  <h2 data-i18n="whyH">Dlaczego OwnPDF</h2>
+  <div class="cols">
+    <div class="card"><h3><svg aria-hidden="true"><use href="#i-lock"/></svg><span data-i18n="why1H">Pliki nie opuszczają urządzenia</span></h3><p data-i18n="why1P">Umowy, PIT-y, skany dowodu, wyciągi z banku – wszystko przetwarza Twoja przeglądarka. Nie ma serwera, na który można by coś wysłać.</p></div>
+    <div class="card"><h3><svg aria-hidden="true"><use href="#i-plane"/></svg><span data-i18n="why2H">Sprawdź to sam: tryb samolotowy</span></h3><p data-i18n="why2P">Otwórz OwnPDF, włącz tryb samolotowy i dalej łącz, dziel i obracaj. Działa, bo nic nie musi iść przez internet.</p></div>
+    <div class="card"><h3><svg aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="why3H">Bez kont, limitów i reklam</span></h3><p data-i18n="why3P">Nie ma planów płatnych, limitu plików ani stron, znaków wodnych „wersji darmowej”, reklam i analityki.</p></div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>OwnPDF · <span data-i18n="footFree">darmowy i otwarty (MIT)</span> · <a href="https://github.com/Grayekk/ownpdf" data-i18n="footSrc">kod źródłowy</a></span>
+    <span><span data-i18n="footBy">Zrobione przez</span> <a href="https://grayekk.github.io/">Grayekk</a></span>
+  </div>
+</footer>
+
+<!-- Podgląd strony -->
+<dialog id="preview" class="dlg big" aria-labelledby="pv-title">
+  <div class="dlg-h">
+    <h2 id="pv-title"></h2>
+    <div class="dlg-act">
+      <button type="button" class="icon-btn" id="pv-prev" aria-label="Poprzednia strona" data-i18n-al="prev"><svg><use href="#i-up"/></svg></button>
+      <button type="button" class="icon-btn" id="pv-next" aria-label="Następna strona" data-i18n-al="next"><svg><use href="#i-down"/></svg></button>
+      <button type="button" class="icon-btn" data-close aria-label="Zamknij" data-i18n-al="close"><svg><use href="#i-x"/></svg></button>
+    </div>
+  </div>
+  <div class="pv-scroll" id="pv-scroll" tabindex="0"></div>
+</dialog>
+
+<!-- Skróty -->
+<dialog id="keys" class="dlg" aria-labelledby="keys-h">
+  <div class="dlg-h"><h2 id="keys-h" data-i18n="keysH">Skróty klawiszowe</h2><button type="button" class="icon-btn" data-close aria-label="Zamknij" data-i18n-al="close"><svg><use href="#i-x"/></svg></button></div>
+  <table class="keys">
+    <tbody>
+      <tr><td><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></td><td data-i18n="kMove">przejście między stronami</td></tr>
+      <tr><td><kbd>Spacja</kbd></td><td data-i18n="kSpace">zaznacz / odznacz stronę</td></tr>
+      <tr><td><kbd>Shift</kbd> + <kbd>←</kbd> <kbd>→</kbd></td><td data-i18n="kShiftArrow">rozszerz zaznaczenie</td></tr>
+      <tr><td><kbd>Ctrl</kbd> + <kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></td><td data-i18n="kCtrlArrow">przesuń zaznaczone strony</td></tr>
+      <tr><td><kbd>Enter</kbd></td><td data-i18n="kEnter">duży podgląd strony</td></tr>
+      <tr><td><kbd>Ctrl</kbd> + <kbd>A</kbd></td><td data-i18n="kAll">zaznacz wszystkie</td></tr>
+      <tr><td><kbd>Esc</kbd></td><td data-i18n="kEsc">odznacz / zamknij okno</td></tr>
+      <tr><td><kbd>R</kbd> / <kbd>Shift</kbd> + <kbd>R</kbd></td><td data-i18n="kRot">obróć w prawo / w lewo</td></tr>
+      <tr><td><kbd>Delete</kbd></td><td data-i18n="kDel">usuń zaznaczone</td></tr>
+      <tr><td><kbd>Ctrl</kbd> + <kbd>D</kbd></td><td data-i18n="kDup">duplikuj zaznaczone</td></tr>
+      <tr><td><kbd>Ctrl</kbd> + <kbd>Z</kbd> / <kbd>Ctrl</kbd> + <kbd>Y</kbd></td><td data-i18n="kUndo">cofnij / ponów</td></tr>
+      <tr><td><kbd>Ctrl</kbd> + <kbd>V</kbd></td><td data-i18n="kPaste">wklej zdjęcie ze schowka</td></tr>
+      <tr><td><kbd>?</kbd></td><td data-i18n="kHelp">ta lista</td></tr>
+    </tbody>
+  </table>
+  <p class="hint" data-i18n="kMouse">Myszą: klik zaznacza, Ctrl+klik dodaje, Shift+klik zaznacza zakres, dwuklik otwiera podgląd. Strony i całe pliki przeciągasz, żeby zmienić kolejność. Na telefonie przytrzymaj stronę, żeby ją przeciągnąć.</p>
+</dialog>
+
+<div class="drag-ghost" id="ghost" aria-hidden="true" hidden></div>
+<div class="drop-overlay" id="drop-overlay" aria-hidden="true" hidden><div><svg><use href="#i-upload"/></svg><p data-i18n="dropOver">Upuść, żeby dodać na stół</p></div></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="busy" class="busy" hidden><div class="busy-in" role="status" aria-live="polite"><span class="spin" aria-hidden="true"></span><span id="busy-t"></span></div></div>
+<noscript><p style="text-align:center;padding:20px">OwnPDF wymaga włączonego JavaScriptu. / OwnPDF needs JavaScript.</p></noscript>
+
+<script src="lib/core.js"></script>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

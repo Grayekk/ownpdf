@@ -1,0 +1,252 @@
+// Test dymny w prawdziwej przeglądarce (Chrome/Edge z systemu przez playwright-core):
+// strona bez błędów w konsoli, brak zapytań poza stronę, dodawanie plików → miniatury, operacje, pobieranie, klawiatura,
+// przeciąganie myszą i dotykiem, wersja angielska.
+// Użycie: npm run smoke [-- katalog-na-zrzuty]
+import { chromium } from 'playwright-core';
+import { createRequire } from 'node:module';
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { join } from 'node:path';
+import { serve, ROOT } from './serve.mjs';
+
+const require = createRequire(import.meta.url);
+const H = require('../test/helpers.js');
+const SHOTS = process.argv[2] || null;
+if (SHOTS) await mkdir(SHOTS, { recursive: true });
+const FIX = join(H.OUT, 'smoke');
+await mkdir(FIX, { recursive: true });
+
+let failed = 0;
+const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✖ ') + msg); if (!cond) failed++; };
+
+async function launch() {
+  for (const channel of ['chrome', 'msedge']) {
+    try { return await chromium.launch({ channel }); } catch (e) { /* następna */ }
+  }
+  return chromium.launch();
+}
+
+// pliki testowe
+const fA = join(FIX, 'Umowa najmu.pdf'), fB = join(FIX, 'aneks.pdf'), fBig = join(FIX, 'duzy-220.pdf');
+await writeFile(fA, await H.makePdf(3, { label: 'A' }));
+await writeFile(fB, await H.makePdf(2, { label: 'B', size: [842, 595] }));
+await writeFile(fBig, await H.makePdf(220, { label: 'Duzy' }));
+
+const browser = await launch();
+const { server, url } = await serve();
+const consoleErrors = [], external = [];
+const allowedExternal = [];
+
+async function newPage(opts = {}) {
+  const ctx = await browser.newContext(Object.assign({ acceptDownloads: true }, opts));
+  const page = await ctx.newPage();
+  page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') consoleErrors.push(m.type() + ': ' + m.text()); });
+  page.on('pageerror', e => consoleErrors.push('pageerror: ' + e.message));
+  page.on('request', r => { const u = r.url(); if (!u.startsWith(url) && !/^(data|blob):/.test(u) && !allowedExternal.some(a => u.startsWith(a))) external.push(u); });
+  return page;
+}
+const thumbsDone = (page, n) => page.waitForFunction(n => document.querySelectorAll('#grid .tile .thumb img').length >= n, n, { timeout: 30000 });
+const order = page => page.$$eval('#grid .tile .cap .src', els => els.map(e => e.textContent));
+async function downloadTexts(page, sel) {
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click(sel)]);
+  const bytes = await readFile(await dl.path());
+  return { name: dl.suggestedFilename(), texts: await H.pageTexts(bytes), info: await H.pageInfo(bytes) };
+}
+
+try {
+  // ---------------------------------------------------------------- PL, komputer
+  console.log('PL – komputer');
+  const page = await newPage({ viewport: { width: 1280, height: 900 } });
+  await page.goto(url + '?lang=pl');
+  ok((await page.title()).startsWith('Połącz PDF, podziel PDF'), 'tytuł strony po polsku');
+  ok(await page.locator('#drop').isVisible() && await page.locator('#tiles').isVisible(), 'pusty stół: strefa upuszczania i kafelki');
+
+  await page.setInputFiles('#file', [fA, fB]);
+  await thumbsDone(page, 5);
+  ok(await page.locator('#grid .tile').count() === 5, 'dwa PDF-y → 5 miniatur');
+  ok(await page.locator('#files .chip').count() === 2, 'lista plików: 2 pliki z kolorami');
+  ok(/5<\/b> stron · <b>2<\/b> pliki/.test(await page.locator('#status-t').innerHTML()), 'pasek stanu: 5 stron · 2 pliki');
+  ok(await page.inputValue('#out-name') === 'Umowa najmu-ownpdf.pdf', 'domyślna nazwa: pierwszy plik + -ownpdf');
+  const colors = await page.$$eval('#grid .tile', els => [...new Set(els.map(e => e.style.getPropertyValue('--c')))]);
+  ok(colors.length === 2, 'strony z różnych plików mają różne kolory');
+
+  // pobranie całości
+  let r = await downloadTexts(page, '#dl-all');
+  ok(r.name === 'Umowa najmu-ownpdf.pdf' && r.texts.join('|') === 'A 1|A 2|A 3|B 1|B 2', 'pobranie: połączony PDF w kolejności stołu');
+
+  // zaznaczanie: klik, Ctrl, Shift
+  const tile = i => page.locator('#grid .tile').nth(i);
+  await tile(0).click();
+  await tile(2).click({ modifiers: ['Control'] });
+  ok(await page.locator('#grid .tile[aria-selected=true]').count() === 2, 'Ctrl+klik dodaje do zaznaczenia');
+  await tile(1).click();
+  await tile(3).click({ modifiers: ['Shift'] });
+  ok(await page.locator('#grid .tile[aria-selected=true]').count() === 3, 'Shift+klik zaznacza zakres');
+  await page.click('#sel-even');
+  ok(await page.locator('#grid .tile[aria-selected=true]').count() === 2, 'zaznacz parzyste');
+
+  // obrót klawiszem R, usunięcie Delete, cofnij/ponów
+  await page.keyboard.press('r');
+  ok(await page.locator('#grid .tile .rot-badge').count() === 2, 'R obraca zaznaczone (znaczek 90°)');
+  await page.keyboard.press('Delete');
+  ok(await page.locator('#grid .tile').count() === 3, 'Delete usuwa zaznaczone');
+  await page.keyboard.press('Control+z');
+  ok(await page.locator('#grid .tile').count() === 5, 'Ctrl+Z przywraca');
+  await page.keyboard.press('Control+y');
+  ok(await page.locator('#grid .tile').count() === 3, 'Ctrl+Y ponawia');
+  await page.keyboard.press('Control+z');
+  await page.keyboard.press('Control+z');
+  ok(await page.locator('#grid .tile .rot-badge').count() === 0, 'cofnięty także obrót');
+
+  // klawiatura: strzałki, spacja, Ctrl+strzałka
+  await page.click('#sel-none');
+  await page.focus('#grid');
+  await page.keyboard.press('Home');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press(' ');
+  ok(await page.locator('#grid .tile').nth(1).getAttribute('aria-selected') === 'true', 'strzałka + spacja zaznacza stronę');
+  await page.keyboard.press('Control+ArrowRight');
+  ok((await order(page))[2] === 'Umowa najmu.pdf · s. 2', 'Ctrl+→ przesuwa stronę');
+  ok(await page.getAttribute('#grid', 'aria-activedescendant') !== null, 'aria-activedescendant wskazuje stronę');
+  await page.keyboard.press('Control+z');
+
+  // przeciąganie myszą: ostatnia strona na początek
+  await page.click('#sel-none');
+  const src = await tile(4).boundingBox(), dst = await tile(0).boundingBox();
+  await page.mouse.move(src.x + src.width / 2, src.y + src.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(src.x + src.width / 2 - 20, src.y + src.height / 2, { steps: 4 });
+  await page.mouse.move(dst.x + 10, dst.y + dst.height / 2, { steps: 12 });
+  await page.mouse.up();
+  ok((await order(page))[0] === 'aneks.pdf · s. 2', 'przeciąganie myszą zmienia kolejność');
+
+  // przeciąganie całego pliku (chip) – aneks przed umowę
+  await page.keyboard.press('Control+z');
+  const chipB = page.locator('#files .chip').nth(1), chipA = page.locator('#files .chip').nth(0);
+  const cb = await chipB.boundingBox(), ca = await chipA.boundingBox();
+  await page.mouse.move(cb.x + 30, cb.y + cb.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(cb.x + 10, cb.y + cb.height / 2, { steps: 3 });
+  await page.mouse.move(ca.x + 5, ca.y + ca.height / 2, { steps: 10 });
+  await page.mouse.up();
+  ok((await order(page)).slice(0, 2).join('|') === 'aneks.pdf · s. 1|aneks.pdf · s. 2', 'przeciąganie całego pliku');
+  await page.click('#files .chip:nth-child(1) [data-f=down]');
+  ok((await order(page))[0] === 'Umowa najmu.pdf · s. 1', 'przycisk „przesuń plik dalej” (klawiatura)');
+
+  // duplikat i pusta strona
+  await tile(0).click();
+  await page.keyboard.press('Control+d');
+  ok(await page.locator('#grid .tile').count() === 6, 'Ctrl+D duplikuje');
+  await page.click('#blank');
+  ok(await page.locator('#grid .tile .thumb .blank').count() === 1, 'wstawiona pusta strona');
+  await tile(1).click();
+  await page.click('#rot-r');
+  r = await downloadTexts(page, '#dl-all');
+  ok(r.texts.length === 7 && r.texts[1] === 'A 1' && r.texts[2] === '' && r.info[1].rot === 90, 'pobranie: duplikat obrócony, pusta strona');
+  ok(r.info[2].w === 595 && r.info[2].h === 842, 'pusta strona ma rozmiar sąsiedniej');
+
+  // pobierz zaznaczone
+  await tile(3).click();
+  await tile(4).click({ modifiers: ['Shift'] });
+  r = await downloadTexts(page, '#dl-sel');
+  ok(r.texts.length === 2 && /zaznaczone\.pdf$/.test(r.name), 'pobierz zaznaczone: 2 strony, nazwa z „-zaznaczone”');
+
+  // podgląd
+  await tile(0).dblclick();
+  await page.waitForSelector('#preview[open] .pv-page img');
+  ok(/Strona 1 z 7/.test(await page.locator('#pv-title').textContent()), 'podgląd: tytuł „Strona 1 z 7”');
+  await page.click('#pv-next');
+  await page.waitForTimeout(600);
+  ok(/Strona 2 z 7/.test(await page.locator('#pv-title').textContent()), 'podgląd: następna strona');
+  await page.keyboard.press('Escape');
+  ok(!(await page.locator('#preview').evaluate(d => d.open)), 'podgląd zamyka się Esc');
+
+  // skróty „?”
+  await page.keyboard.press('?');
+  ok(await page.locator('#keys').evaluate(d => d.open), '„?” otwiera listę skrótów');
+  await page.keyboard.press('Escape');
+
+  // wyczyść stół
+  await page.click('#clear');
+  ok(await page.locator('#drop').isVisible(), 'wyczyść stół → pusty stan');
+  await page.keyboard.press('Control+z');
+  ok(await page.locator('#grid .tile').count() === 7, 'wyczyszczenie można cofnąć');
+  if (SHOTS) await page.screenshot({ path: join(SHOTS, 'desktop.png') });
+
+  // duży plik: 220 stron
+  await page.click('#clear');
+  const t0 = Date.now();
+  await page.setInputFiles('#file', fBig);
+  await page.waitForFunction(() => document.querySelectorAll('#grid .tile').length === 220);
+  await thumbsDone(page, 12);
+  const tLoad = Date.now() - t0;
+  ok(tLoad < 15000, '220 stron: stół gotowy, pierwsze miniatury w ' + tLoad + ' ms');
+  const rendered = await page.locator('#grid .tile .thumb img').count();
+  ok(rendered < 220, 'miniatury renderowane stopniowo (teraz ' + rendered + ' z 220)');
+  await page.keyboard.press('Control+a');
+  ok(await page.locator('#grid .tile[aria-selected=true]').count() === 220, 'Ctrl+A zaznacza wszystkie');
+  await page.locator('#grid .tile').nth(219).scrollIntoViewIfNeeded();
+  await page.waitForFunction(() => { const t = document.querySelectorAll('#grid .tile'); return t[219].querySelector('img'); }, null, { timeout: 30000 });
+  ok(true, 'ostatnia miniatura renderuje się po przewinięciu');
+  await page.context().close();
+
+  // ---------------------------------------------------------------- telefon: kolumny, dotyk
+  console.log('Telefon');
+  const mob = await newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+  await mob.goto(url + '?lang=pl');
+  await mob.setInputFiles('#file', [fA, fB]);
+  await thumbsDone(mob, 5);
+  const cols = await mob.$$eval('#grid .tile', els => new Set(els.slice(0, 4).map(e => e.offsetTop)).size === 2 ? 'ok' : els.filter(e => e.offsetTop === els[0].offsetTop).length);
+  const perRow = await mob.$$eval('#grid .tile', els => els.filter(e => e.offsetTop === els[0].offsetTop).length);
+  ok(perRow >= 2 && perRow <= 3, 'telefon: ' + perRow + ' kolumny miniatur');
+  ok(await mob.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'telefon: brak poziomego przewijania');
+  await mob.locator('#grid .tile').nth(0).tap();
+  await mob.locator('#grid .tile').nth(2).tap();
+  ok(await mob.locator('#grid .tile[aria-selected=true]').count() === 2 && await mob.locator('#selbar').isVisible(), 'telefon: dotyk zaznacza, dolny pasek akcji');
+  await mob.click('#selbar [data-act=sel-none]');
+  ok(await mob.locator('#selbar').isHidden(), 'telefon: pasek znika po odznaczeniu');
+  // przytrzymanie i przeciągnięcie (CDP: zdarzenia dotyku)
+  const cdp = await mob.context().newCDPSession(mob);
+  const b4 = await mob.locator('#grid .tile').nth(4).boundingBox();
+  const b0 = await mob.locator('#grid .tile').nth(0).boundingBox();
+  const tp = (x, y) => [{ x, y, id: 1 }];
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: tp(b4.x + b4.width / 2, b4.y + b4.height / 2) });
+  await mob.waitForTimeout(550);
+  for (let s = 1; s <= 10; s++) {
+    const x = b4.x + b4.width / 2 + (b0.x + 8 - (b4.x + b4.width / 2)) * s / 10;
+    const y = b4.y + b4.height / 2 + (b0.y + b0.height / 2 - (b4.y + b4.height / 2)) * s / 10;
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: tp(x, y) });
+    await mob.waitForTimeout(16);
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await mob.waitForTimeout(100);
+  ok((await order(mob))[0] === 'aneks.pdf · s. 2', 'telefon: przytrzymanie i przeciągnięcie przenosi stronę');
+  if (SHOTS) await mob.screenshot({ path: join(SHOTS, 'mobile.png') });
+  await mob.context().close();
+
+  // ---------------------------------------------------------------- EN + ciemny motyw
+  console.log('EN, ciemny motyw');
+  const en = await newPage({ viewport: { width: 1280, height: 900 }, colorScheme: 'dark' });
+  await en.goto(url + '?lang=en');
+  ok((await en.title()).startsWith('Merge PDF, split PDF'), 'EN: tytuł');
+  ok(await en.getAttribute('html', 'lang') === 'en', 'EN: <html lang="en">');
+  await en.setInputFiles('#file', [fA]);
+  await thumbsDone(en, 3);
+  ok(/3<\/b> pages · <b>1<\/b> file/.test(await en.locator('#status-t').innerHTML()), 'EN: pasek stanu');
+  await en.click('.lang a[data-l=pl]');
+  ok(await en.locator('#grid .tile').count() === 3 && await en.getAttribute('html', 'lang') === 'pl', 'zmiana języka nie czyści stołu');
+  ok(/3<\/b> strony/.test(await en.locator('#status-t').innerHTML()), 'po zmianie na PL: pasek stanu po polsku');
+  if (SHOTS) await en.screenshot({ path: join(SHOTS, 'dark.png') });
+  await en.context().close();
+
+  console.log('Ogólne');
+  ok(consoleErrors.length === 0, 'brak błędów i ostrzeżeń w konsoli' + (consoleErrors.length ? ':\n     ' + consoleErrors.join('\n     ') : ''));
+  ok(external.length === 0, 'brak zapytań poza stronę' + (external.length ? ': ' + external.join(', ') : ''));
+} catch (e) {
+  console.error(e);
+  failed++;
+} finally {
+  await browser.close();
+  server.close();
+}
+console.log(failed ? `\n${failed} sprawdzeń NIE przeszło` : '\nWszystkie sprawdzenia przeszły');
+process.exit(failed ? 1 : 0);
