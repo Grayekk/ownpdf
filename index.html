@@ -58,6 +58,10 @@
   <symbol id="i-merge" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h3M16 3h3a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-3M12 13v8M9 18l3 3 3-3M8 8h8"/></symbol>
   <symbol id="i-split" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="18" rx="1.5"/><rect x="14" y="3" width="7" height="18" rx="1.5"/></symbol>
   <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></symbol>
+  <symbol id="i-pdf" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M8.5 16.5v-4h1.2a1.2 1.2 0 0 1 0 2.4H8.5M13 12.5v4h.8a2 2 0 0 0 0-4z"/></symbol>
+  <symbol id="i-sheet" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16"/></symbol>
+  <symbol id="i-slides" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v4M8 20h8M7 12l3-3 2 2 4-4"/></symbol>
+  <symbol id="i-text" viewBox="0 0 24 24"><path d="M5 6h14M5 10h14M5 14h10M5 18h7"/></symbol>
   <symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></symbol>
   <symbol id="i-hash" viewBox="0 0 24 24"><path d="M5 9h14M5 15h14M10 4 8 20M16 4l-2 16"/></symbol>
   <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/></symbol>
@@ -364,21 +368,17 @@
   </div>
   <h2 id="formaty" data-i18n="fmtH">Obsługiwane formaty</h2>
   <p class="sub" data-i18n="fmtSub">Te pliki możesz dodać na stół – kilka naraz, różnych rodzajów. Wynik pobierzesz jako PDF, a strony także jako JPG lub PNG (kilka plików w ZIP).</p>
-  <div class="fmt-wrap">
-    <table class="fmt">
-      <thead><tr><th scope="col" data-i18n="fmtColK">Rodzaj</th><th scope="col" data-i18n="fmtColE">Rozszerzenia</th><th scope="col" data-i18n="fmtColH">Jak działa</th></tr></thead>
-      <tbody>
-      <tr><th scope="row" data-i18n="fmtPdf">PDF</th><td><code>.pdf</code></td><td data-i18n="fmtPdfH">Otwierany od razu, bez konwersji. Pliki z hasłem nie są obsługiwane.</td></tr>
-      <tr><th scope="row" data-i18n="fmtImg">Zdjęcia i skany</th><td><code>.jpg</code> <code>.jpeg</code> <code>.png</code> <code>.webp</code></td><td data-i18n="fmtImgH">Każde zdjęcie to jedna strona. Można też wkleić obraz ze schowka (Ctrl+V).</td></tr>
-      <tr><th scope="row" data-i18n="fmtWord">Word</th><td><code>.docx</code></td><td data-i18n="fmtFast">Szybka konwersja od razu, dokładna (LibreOffice) na życzenie.</td></tr>
-      <tr><th scope="row" data-i18n="fmtSheet">Excel i arkusze</th><td><code>.xlsx</code> <code>.xlsm</code> <code>.xls</code> <code>.ods</code> <code>.csv</code></td><td data-i18n="fmtFast">Szybka konwersja od razu, dokładna (LibreOffice) na życzenie.</td></tr>
-      <tr><th scope="row" data-i18n="fmtPpt">PowerPoint</th><td><code>.pptx</code></td><td data-i18n="fmtFast">Szybka konwersja od razu, dokładna (LibreOffice) na życzenie.</td></tr>
-      <tr><th scope="row" data-i18n="fmtTxt">Zwykły tekst</th><td><code>.txt</code></td><td data-i18n="fmtFast">Szybka konwersja od razu, dokładna (LibreOffice) na życzenie.</td></tr>
-      <tr><th scope="row" data-i18n="fmtOd">OpenDocument (tekst, prezentacja)</th><td><code>.odt</code> <code>.odp</code></td><td data-i18n="fmtExact">Tylko dokładna konwersja (LibreOffice, jednorazowe pobranie ok. 150 MB).</td></tr>
-      <tr><th scope="row" data-i18n="fmtOld">Starszy Word i PowerPoint, RTF</th><td><code>.doc</code> <code>.ppt</code> <code>.rtf</code></td><td data-i18n="fmtExact">Tylko dokładna konwersja (LibreOffice, jednorazowe pobranie ok. 150 MB).</td></tr>
-      </tbody>
-    </table>
-  </div>
+  <ul class="fmt">
+    <li><h3><svg aria-hidden="true"><use href="#i-pdf"/></svg><span data-i18n="fmtPdf">PDF</span></h3><p class="fmt-ext"><code>.pdf</code></p><p class="fmt-b ok" data-i18n="fmtBNone">bez konwersji</p></li>
+    <li><h3><svg aria-hidden="true"><use href="#i-image"/></svg><span data-i18n="fmtImg">Zdjęcia i skany</span></h3><p class="fmt-ext"><code>.jpg</code><code>.jpeg</code><code>.png</code><code>.webp</code></p><p class="fmt-b ok" data-i18n="fmtBImg">1 zdjęcie = 1 strona</p></li>
+    <li><h3><svg aria-hidden="true"><use href="#i-doc"/></svg><span data-i18n="fmtWord">Word</span></h3><p class="fmt-ext"><code>.docx</code></p><p class="fmt-b ok" data-i18n="fmtBFast">szybka + dokładna</p></li>
+    <li><h3><svg aria-hidden="true"><use href="#i-sheet"/></svg><span data-i18n="fmtSheet">Excel i arkusze</span></h3><p class="fmt-ext"><code>.xlsx</code><code>.xlsm</code><code>.xls</code><code>.ods</code><code>.csv</code></p><p class="fmt-b ok" data-i18n="fmtBFast">szybka + dokładna</p></li>
+    <li><h3><svg aria-hidden="true"><use href="#i-slides"/></svg><span data-i18n="fmtPpt">PowerPoint</span></h3><p class="fmt-ext"><code>.pptx</code></p><p class="fmt-b ok" data-i18n="fmtBFast">szybka + dokładna</p></li>
+    <li><h3><svg aria-hidden="true"><use href="#i-text"/></svg><span data-i18n="fmtTxt">Zwykły tekst</span></h3><p class="fmt-ext"><code>.txt</code></p><p class="fmt-b ok" data-i18n="fmtBFast">szybka + dokładna</p></li>
+    <li><h3><svg aria-hidden="true"><use href="#i-doc"/></svg><span data-i18n="fmtOd">OpenDocument</span></h3><p class="fmt-ext"><code>.odt</code><code>.odp</code></p><p class="fmt-b exact" data-i18n="fmtBExact">tylko dokładna</p></li>
+    <li><h3><svg aria-hidden="true"><use href="#i-doc"/></svg><span data-i18n="fmtOld">Starszy Office i RTF</span></h3><p class="fmt-ext"><code>.doc</code><code>.ppt</code><code>.rtf</code></p><p class="fmt-b exact" data-i18n="fmtBExact">tylko dokładna</p></li>
+  </ul>
+  <p class="fmt-note"><span data-i18n="fmtNote"><b>Szybka</b> konwersja działa od razu i offline. <b>Dokładna</b> używa LibreOffice: za pierwszym razem pobiera ok. 150 MB, potem też działa offline. Pliki PDF z hasłem nie są obsługiwane.</span></p>
   <h2 id="faq" data-i18n="faqH">Najczęstsze pytania</h2>
   <div class="faq">
     <details><summary data-i18n="faq1q">Czy moje pliki są gdzieś wysyłane?</summary><p data-i18n="faq1a">Nie. Łączenie, dzielenie, konwersje, numery stron i znak wodny wykonuje Twoja przeglądarka. Strona nie ma serwera do odbierania plików, a polityka bezpieczeństwa (CSP) blokuje połączenia z innymi adresami. Jedyny wyjątek to jednorazowe pobranie samego programu LibreOffice przy dokładnej konwersji – Twoje dokumenty nigdy nie wychodzą z urządzenia.</p></details>

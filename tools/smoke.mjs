@@ -428,8 +428,8 @@ try {
   await thumbsDone(ld, 3);
   ok(await ld.getAttribute('#tab-split', 'aria-selected') === 'true', 'po dodaniu pliku otwarta zakładka „Podziel”');
   ok(await ld.locator('.faq details').count() >= 8, 'sekcja „Pytania” (FAQ)');
-  const fmtText = await ld.locator('table.fmt').textContent();
-  ok(['.pdf', '.jpg', '.png', '.webp', '.docx', '.xlsx', '.xlsm', '.xls', '.ods', '.csv', '.pptx', '.txt', '.odt', '.odp', '.doc', '.ppt', '.rtf'].every(e => fmtText.includes(e)), 'tabela „Obsługiwane formaty” ze wszystkimi rozszerzeniami');
+  const fmtText = await ld.locator('ul.fmt').textContent();
+  ok(['.pdf', '.jpg', '.png', '.webp', '.docx', '.xlsx', '.xlsm', '.xls', '.ods', '.csv', '.pptx', '.txt', '.odt', '.odp', '.doc', '.ppt', '.rtf'].every(e => fmtText.includes(e)), 'sekcja „Obsługiwane formaty” ze wszystkimi rozszerzeniami');
   const jsonld = JSON.parse(await ld.locator('script[type="application/ld+json"]').first().textContent());
   ok(/WebApplication/.test(JSON.stringify(jsonld)), 'dane strukturalne JSON-LD');
   const man = await (await ld.request.get(url + 'manifest.webmanifest')).json();

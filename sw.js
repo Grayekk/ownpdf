@@ -8,7 +8,7 @@
   Pliki użytkownika nigdy tu nie trafiają – Service Worker obsługuje wyłącznie pliki samej aplikacji.
 */
 'use strict';
-const VERSION = '1.0.0';
+const VERSION = '1.0.1';
 const APP = 'ownpdf-app-' + VERSION;
 const LO_VERSION = '2.7.2';
 const LO = 'ownpdf-lo-' + LO_VERSION;
@@ -77,23 +77,28 @@ self.addEventListener('fetch', e => {
     const c = await caches.open(APP);
     if (req.mode === 'navigate') {
       // strona: najpierw sieć (świeża wersja), bez sieci – z pamięci
+      // każda strona pod własnym adresem (bez ?…) – strony docelowe nie nadpisują aplikacji
+      const key = url.origin + url.pathname;
       try {
         const res = await fetch(req);
-        if (res.ok) c.put(scope + 'index.html', res.clone());
+        if (res.ok) c.put(key, res.clone());
         return isolate(res);
       } catch (err) {
-        const hit = (await c.match(req, { ignoreSearch: true })) || (await c.match(scope + 'index.html')) || (await c.match(scope));
+        const hit = (await c.match(key)) || (await c.match(scope + 'index.html'));
         return isolate(hit || new Response('Offline', { status: 503 }));
       }
     }
-    // pliki aplikacji i bibliotek: z pamięci, w tle odświeżane (biblioteki mają przypięte wersje)
+    // biblioteki (przypięte wersje): z pamięci
     const hit = await c.match(req, { ignoreSearch: true });
     if (hit && rel.startsWith('vendor/')) return isolate(hit);
-    const net = fetch(req).then(res => {
+    // pliki aplikacji (style, skrypty): najpierw sieć, żeby po aktualizacji HTML, CSS i JS były z tej samej wersji;
+    // bez sieci – z pamięci
+    try {
+      const res = await fetch(req, { cache: 'no-cache' });
       if (res.ok && res.type === 'basic') c.put(req, res.clone());
-      return res;
-    });
-    if (hit) { e.waitUntil(net.catch(() => {})); return isolate(hit); }
-    try { return isolate(await net); } catch (err) { return new Response('Offline', { status: 503 }); }
+      return isolate(res);
+    } catch (err) {
+      return isolate(hit || new Response('Offline', { status: 503 }));
+    }
   })());
 });
