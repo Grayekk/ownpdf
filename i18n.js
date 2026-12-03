@@ -107,7 +107,7 @@ window.OwnPDFI18n = {
     loAsk: ['Pobieram silnik LibreOffice (ok. {mb} MB, jednorazowo, potem działa offline). Twoje pliki nie są nigdzie wysyłane – silnik działa w tej karcie przeglądarki. Po rozpakowaniu zajmie ok. {unpacked} MB pamięci przeglądarki.', 'I will download the LibreOffice engine (about {mb} MB, once – then it works offline). Your files are not sent anywhere – the engine runs in this browser tab. Unpacked it takes about {unpacked} MB of browser storage.'],
     loWeak: ['To urządzenie może mieć za mało pamięci – silnik potrzebuje 1–2 GB RAM. Na telefonie konwersja może się nie udać; najlepiej użyj komputera.', 'This device may not have enough memory – the engine needs 1–2 GB of RAM. On a phone the conversion may fail; a computer works best.'],
     loGoBtn: ['Pobierz i przekształć', 'Download and convert'],
-    loDl: ['Pobrano {done} z {total} MB ({pct}%)', 'Downloaded {done} of {total} MB ({pct}%)'],
+    loDl: ['Pobieram silnik LibreOffice… {pct}%', 'Downloading the LibreOffice engine… {pct}%'],
     loSize: ['Plik {name} pobrał się niekompletnie – spróbuj ponownie.', '{name} was downloaded incompletely – please try again.'],
     loDlFail: ['Nie udało się pobrać silnika LibreOffice ({msg}). Sprawdź połączenie i spróbuj ponownie.', 'Could not download the LibreOffice engine ({msg}). Check your connection and try again.'],
     loCancelled: ['Anulowano – nic nie zostało pobrane do końca.', 'Cancelled – nothing was fully downloaded.'],
