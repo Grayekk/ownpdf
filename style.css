@@ -111,6 +111,8 @@ body.has-files .work{grid-template-columns:minmax(0,1fr) 340px;padding-top:8px}
 .chip .icon-btn{width:32px;height:32px}
 .chip .icon-btn svg{width:16px;height:16px}
 .chip .btn.small{min-height:30px;padding:3px 9px;font-size:13px}
+.chip .btn.exact{white-space:nowrap;border-style:dashed}
+@media (max-width:640px){.chip{flex-wrap:wrap}.chip .tag{order:9;margin-left:36px}.chip .btn.exact{order:10}}
 
 /* Komunikaty */
 .notices{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}

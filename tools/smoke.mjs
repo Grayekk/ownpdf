@@ -34,6 +34,12 @@ await writeFile(fBig, await H.makePdf(220, { label: 'Duzy' }));
 const Core = require('../lib/core.js');
 const fPhoto = join(FIX, 'IMG_2041.jpg'); // zdjęcie z telefonu: zapisane poziomo, EXIF 6 = obróć w prawo
 await writeFile(fPhoto, require('../test/fixtures.js').withExifOrientation(H.fixture('photo.jpg'), 6));
+const FX = require('../test/fixtures.js');
+const fDocx = join(FIX, 'Umowa najmu.docx'), fXlsx = join(FIX, 'Budżet 2026.xlsx'), fPptx = join(FIX, 'Raport.pptx'), fOdt = join(FIX, 'notatka.odt');
+await writeFile(fDocx, await FX.makeDocx());
+await writeFile(fXlsx, await FX.makeXlsx());
+await writeFile(fPptx, await FX.makePptx());
+await writeFile(fOdt, 'nie-prawdziwy-odt');
 
 const browser = await launch();
 const { server, url } = await serve();
@@ -370,6 +376,31 @@ try {
   const mStr = (await readFile(await dlM.path())).toString('latin1');
   ok(!/\/Producer|\/Title|\/Info/.test(mStr) && /bez metadanych/.test(await ex.locator('#dl-extras').textContent()), 'pobranie bez metadanych');
   await ex.context().close();
+
+  // ---------------------------------------------------------------- Office → PDF (szybka konwersja)
+  console.log('Office → PDF');
+  const of = await newPage({ viewport: { width: 1280, height: 900 } });
+  await of.goto(url + '?lang=pl');
+  const tOff = Date.now();
+  await of.setInputFiles('#file', [fDocx, fXlsx, fPptx]);
+  await of.waitForFunction(() => document.querySelectorAll('#files .chip').length === 3, null, { timeout: 60000 });
+  const tags = await of.$$eval('#files .chip .tag', els => els.map(e => e.textContent));
+  ok(tags.join('|') === 'z DOCX – szybka konwersja|z XLSX – szybka konwersja|z PPTX – szybka konwersja', 'etykiety: „z DOCX – szybka konwersja” itd. (' + (Date.now() - tOff) + ' ms)');
+  ok(await of.locator('#files .chip [data-f=exact]').count() === 3, 'przy każdym pliku: „Wygląda źle? Dokładna konwersja”');
+  const notes = await of.locator('#notices').textContent();
+  ok(/Word → PDF \(szybko\)/.test(notes) && /Excel → PDF/.test(notes) && /PowerPoint → PDF/.test(notes), 'uczciwa informacja o szybkiej konwersji (Word, Excel, PowerPoint)');
+  const nOff = await of.locator('#grid .tile').count();
+  await thumbsDone(of, Math.min(nOff, 6));
+  ok(nOff >= 7, 'strony z trzech dokumentów na stole: ' + nOff);
+  ok(await of.inputValue('#out-name') === 'Umowa najmu-ownpdf.pdf', 'nazwa wyniku z pierwszego dokumentu');
+  const [dlO] = await Promise.all([of.waitForEvent('download'), of.click('#dl-all')]);
+  const oTexts = await H.pageTexts(await readFile(await dlO.path()));
+  const oAll = oTexts.join('\n');
+  ok(oAll.includes('Zażółć gęślą jaźń') && oAll.includes('Łukasz Żółkiewski') && oAll.includes('Raport kwartalny – Łódź'), 'połączony PDF z DOCX, XLSX i PPTX z polskimi znakami');
+  await of.setInputFiles('#file', fOdt);
+  ok(/format ODT przekształca tylko dokładny silnik/.test(await of.locator('#notices').textContent()), 'ODT: propozycja dokładnej konwersji');
+  if (SHOTS) await of.screenshot({ path: join(SHOTS, 'office.png') });
+  await of.context().close();
 
   // ---------------------------------------------------------------- EN + ciemny motyw
   console.log('EN, ciemny motyw');

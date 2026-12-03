@@ -71,10 +71,33 @@ const NOTO = 'https://raw.githubusercontent.com/notofonts/notofonts.github.io/ma
 const fonts = {
   'NotoSans-Regular.ttf': NOTO + 'NotoSans-Regular.ttf', 'NotoSans-Bold.ttf': NOTO + 'NotoSans-Bold.ttf',
   'OFL-NotoSans.txt': 'https://raw.githubusercontent.com/notofonts/latin-greek-cyrillic/main/OFL.txt',
-  'Carlito-Regular.ttf': GF + 'carlito/Carlito-Regular.ttf', 'Carlito-Bold.ttf': GF + 'carlito/Carlito-Bold.ttf', 'OFL-Carlito.txt': GF + 'carlito/OFL.txt',
   'Caladea-Regular.ttf': GF + 'caladea/Caladea-Regular.ttf', 'Caladea-Bold.ttf': GF + 'caladea/Caladea-Bold.ttf', 'OFL-Caladea.txt': GF + 'caladea/OFL.txt'
 };
 for (const [name, url] of Object.entries(fonts)) await dl(url, join(V, 'fonts', name));
+
+// Carlito: oryginalne wydanie tyPoland 2013 (to samo co w Debianie i LibreOffice). Wersja z google/fonts ma w Carlito-Regular
+// uszkodzony kod hintingu (glif 28) – sanitizer czcionek Chrome (OTS) odrzuca ją w pdf.js, a podzbiór z pdf-lib gubi litery.
+// „Carlito” to zastrzeżona nazwa (OFL RFN), więc nie poprawiamy pliku, tylko bierzemy wydanie, które działa.
+const CARLITO = 'https://deb.debian.org/debian/pool/main/f/fonts-crosextra-carlito/fonts-crosextra-carlito_20130920.orig.tar.gz';
+const CARLITO_SHA256 = '4bd12b6cbc321c1cf16da76e2c585c925ce956a08067ae6f6c64eff6ccfdaf5a';
+try { await access(join(V, 'fonts', 'OFL-Carlito.txt')); } catch (e) {
+  const { createHash } = await import('node:crypto');
+  const { execFileSync } = await import('node:child_process');
+  const { tmpdir } = await import('node:os');
+  const r = await fetch(CARLITO);
+  if (!r.ok) throw new Error(CARLITO + ' → HTTP ' + r.status);
+  const buf = Buffer.from(await r.arrayBuffer());
+  if (createHash('sha256').update(buf).digest('hex') !== CARLITO_SHA256) throw new Error('Carlito: zła suma SHA-256');
+  const tmp = join(tmpdir(), 'ownpdf-carlito-' + Date.now());
+  await mkdir(tmp, { recursive: true });
+  await writeFile(join(tmp, 'c.tar.gz'), buf);
+  execFileSync('tar', ['-xzf', join(tmp, 'c.tar.gz'), '-C', tmp]);
+  const src = join(tmp, 'crosextrafonts-carlito-20130920');
+  for (const f of ['Carlito-Regular.ttf', 'Carlito-Bold.ttf']) await cp(join(src, f), join(V, 'fonts', f));
+  await cp(join(src, 'LICENSE'), join(V, 'fonts', 'OFL-Carlito.txt'));
+  await rm(tmp, { recursive: true, force: true });
+  console.log('  pobrano', CARLITO);
+}
 // Liberation Sans/Serif 2.1.5 – z paczki wydania (liberation-fonts-ttf-2.1.5.tar.gz); tu tylko sprawdzamy, że są.
 for (const f of ['LiberationSans-Regular.ttf', 'LiberationSans-Bold.ttf', 'LiberationSerif-Regular.ttf', 'LiberationSerif-Bold.ttf', 'LICENSE-Liberation.txt']) {
   try { await access(join(V, 'fonts', f)); } catch (e) { console.warn('  BRAK vendor/fonts/' + f + ' – pobierz z https://github.com/liberationfonts/liberation-fonts/releases (2.1.5)'); }

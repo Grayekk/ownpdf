@@ -187,7 +187,7 @@
         } else if (k.kind === 'image') {
           if (await withBusy(t('loading', { name: f.name }), () => addImage(f))) { added++; lastName = f.name; imagesAdded++; }
         } else if (k.kind === 'office') {
-          notice(esc(t('notYet', { name: f.name })), 'info');
+          if (await withBusy(t('converting', { name: f.name }), () => addOffice(f, k.ext))) { added++; lastName = f.name; }
         } else {
           notice(t('unsupported', { name: '<b>' + esc(f.name) + '</b>' }), 'bad');
         }
@@ -302,6 +302,61 @@
     }
     if (!nameDirty) $('out-name').value = C.outputFileName(firstSourceName() || name);
     return src;
+  }
+
+  // ============================================================ Dokumenty Office → PDF
+  /*
+    Szybka konwersja w Workerze (lib/office-fast.js); oryginalny plik zostaje w pamięci karty,
+    żeby można go było jednym kliknięciem przeliczyć dokładnym silnikiem (LibreOffice, lib/libreoffice.js).
+  */
+  const officeNoted = new Set();
+  async function addOffice(file, ext) {
+    const engine = C.officeEngine(ext);
+    if (!engine) { offerExact(file, ext, t('officeNoFast', { name: '<b>' + esc(file.name) + '</b>', fmt: C.officeLabel(ext) })); return null; }
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    let res;
+    try {
+      res = await rpc('office', { ext, bytes, lang: LANG }, [bytes.buffer]);
+    } catch (e) {
+      console.warn(e);
+      offerExact(file, ext, t('officeFailed', { name: '<b>' + esc(file.name) + '</b>' }));
+      return null;
+    }
+    const src = await addPdf(file.name, res.bytes, { extra: { office: { file, ext, engine: res.engine, warnings: res.warnings, mode: 'fast' } } });
+    if (!src) return null;
+    noteOffice(res.engine, res.warnings, file.name);
+    return src;
+  }
+  /** Uczciwa informacja o szybkiej konwersji – raz na sesję dla danego rodzaju dokumentu (+ ostrzeżenia z tego pliku). */
+  function noteOffice(engine, warnings, name) {
+    const extra = (warnings || []).map(w => t('ow_' + w)).filter(x => x && x.indexOf('ow_') !== 0);
+    if (officeNoted.has(engine) && !extra.length) return;
+    const first = !officeNoted.has(engine);
+    officeNoted.add(engine);
+    let html = '';
+    if (first && engine !== 'text') html += esc(t('officeNote_' + engine)) + ' ' + esc(t('officeNoteExact'));
+    if (extra.length) html += (html ? '<br>' : '') + t('officeWarn', { name: '<b>' + esc(name) + '</b>', list: esc(extra.join('; ')) });
+    if (html) notice(html, 'info');
+  }
+  function officeTag(s) {
+    const o = s.office;
+    const fmt = C.officeLabel(o.ext);
+    if (o.mode === 'exact') return '<span class="tag" title="' + esc(t('officeTagExactT')) + '">' + esc(t('officeTagExact', { fmt })) + '</span>';
+    return '<span class="tag" title="' + esc(t('officeTagFastT')) + '">' + esc(t('officeTagFast', { fmt })) + '</span>' +
+      '<button type="button" class="btn small exact" data-f="exact">' + esc(t('officeExactBtn')) + '</button>';
+  }
+  /** Format bez szybkiego silnika albo nieudana szybka konwersja → propozycja dokładnej. */
+  function offerExact(file, ext, html) {
+    notice(html, 'info', [{ label: t('exactGo'), run: () => requestExact(file, ext, null) }]);
+  }
+  function exactConvert(srcId) {
+    const s = S.sources.get(srcId);
+    if (s && s.office) requestExact(s.office.file, s.office.ext, srcId);
+  }
+  /** Dokładna konwersja (LibreOffice) – moduł lib/libreoffice.js ładowany dopiero teraz. */
+  function requestExact(file, ext, replaceId) {
+    if (window.OwnPDFExact) return window.OwnPDFExact.convert(file, ext, replaceId);
+    notice(esc(t('exactSoon')), 'info');
   }
 
   function firstSourceName() {
@@ -599,7 +654,7 @@
         '<button type="button" class="grip" data-f="grip" aria-label="' + esc(t('dragFile')) + '" title="' + esc(t('dragFile')) + '" tabindex="-1">' + icon('i-grip') + '</button>' +
         '<button type="button" class="nm" data-f="sel" title="' + esc(t('fileSelect')) + '">' + esc(s.name) + '</button>' +
         '<span class="meta">' + n + ' ' + pl(n, 'pages') + '</span>' +
-        (s.tagHtml ? s.tagHtml : '') +
+        (s.office ? officeTag(s) : '') +
         '<button type="button" class="icon-btn" data-f="up" aria-label="' + esc(t('fileUp')) + '" title="' + esc(t('fileUp')) + '"' + (i === 0 ? ' disabled' : '') + '>' + icon('i-up') + '</button>' +
         '<button type="button" class="icon-btn" data-f="down" aria-label="' + esc(t('fileDown')) + '" title="' + esc(t('fileDown')) + '"' + (i === order.length - 1 ? ' disabled' : '') + '>' + icon('i-down') + '</button>' +
         '<button type="button" class="icon-btn danger" data-f="rm" aria-label="' + esc(t('fileRemove')) + ': ' + esc(s.name) + '" title="' + esc(t('fileRemove')) + '">' + icon('i-x') + '</button>' +
@@ -812,7 +867,7 @@
   });
   $('files').addEventListener('pointerdown', e => {
     const chip = e.target.closest('.chip');
-    if (!chip || e.target.closest('[data-f=up],[data-f=down],[data-f=rm]')) return;
+    if (!chip || e.target.closest('[data-f=up],[data-f=down],[data-f=rm],[data-f=exact]')) return;
     if (e.pointerType !== 'mouse' && !e.target.closest('[data-f=grip]')) return; // na dotyku: tylko za uchwyt
     startPress(e, chip, 'file');
   });
@@ -925,6 +980,7 @@
     else if (b.dataset.f === 'up' && i > 0) { moveFile(id, order[i - 1], false); focusChip(id, 'up'); }
     else if (b.dataset.f === 'down' && i < order.length - 1) { moveFile(id, order[i + 1], true); focusChip(id, 'down'); }
     else if (b.dataset.f === 'rm') removeSource(id);
+    else if (b.dataset.f === 'exact') exactConvert(id);
   });
   function focusChip(id, f) {
     const b = $('files').querySelector('[data-src="' + id + '"] [data-f=' + f + ']');

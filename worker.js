@@ -45,8 +45,38 @@ const handlers = {
   /** Spakowanie gotowych plików (np. obrazów stron) do ZIP. */
   async zip({ files }, progress) {
     return zipFiles(files, progress);
+  },
+
+  /** Szybka konwersja dokumentu Office → { bytes (PDF), engine, warnings }. Biblioteki ładujemy dopiero przy pierwszym pliku. */
+  async office({ ext, bytes, lang }) {
+    need('vendor/fontkit/fontkit.umd.min.js', 'lib/xml.js', 'lib/office-fast.js');
+    const engine = OwnPDFOffice.engineFor(ext);
+    if (engine === 'sheet') need('vendor/sheetjs/xlsx.full.min.js');
+    if (engine === 'slides') need('vendor/jszip/jszip.min.js');
+    const deps = { PDFLib, fontkit: self.fontkit, JSZip: self.JSZip, XLSX: self.XLSX, loadFont, lang };
+    if (engine === 'docx') deps.docxModule = await docxModule();
+    return OwnPDFOffice.convert(deps, ext, bytes);
   }
 };
+
+// czcionki zamienne i moduł WebAssembly – z vendor/ (ten sam serwer; offline z pamięci Service Workera)
+const fontCache = new Map();
+function loadFont(name) {
+  if (!fontCache.has(name)) {
+    const p = fetch('vendor/fonts/' + name + '.ttf').then(r => { if (!r.ok) throw new Error('font ' + name + ' ' + r.status); return r.arrayBuffer(); }).then(b => new Uint8Array(b));
+    p.catch(() => fontCache.delete(name));
+    fontCache.set(name, p);
+  }
+  return fontCache.get(name);
+}
+let docxP = null;
+function docxModule() {
+  if (!docxP) {
+    docxP = fetch('vendor/docx-to-pdf/docx-to-pdf.wasm').then(r => { if (!r.ok) throw new Error('docx wasm ' + r.status); return r.arrayBuffer(); }).then(b => WebAssembly.compile(b));
+    docxP.catch(() => { docxP = null; });
+  }
+  return docxP;
+}
 
 /**
  * Numery stron i znak wodny potrzebują czcionki z polskimi znakami (Noto Sans, OFL) i fontkit –
@@ -122,6 +152,7 @@ self.onmessage = async e => {
     const result = await handlers[cmd](args || {}, progress);
     const transfer = [];
     if (result instanceof Uint8Array) transfer.push(result.buffer);
+    else if (result && result.engine && result.bytes instanceof Uint8Array) transfer.push(result.bytes.buffer);
     else if (result && result.zip instanceof Uint8Array) transfer.push(result.zip.buffer);
     else if (result && result.single && result.single.bytes instanceof Uint8Array) transfer.push(result.single.bytes.buffer);
     self.postMessage({ id, ok: true, result }, transfer);
