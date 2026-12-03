@@ -249,6 +249,15 @@ body.has-files #tiles-wrap{display:none}
 .cols .card h3{font-size:17px;margin:0 0 8px;display:flex;align-items:center;gap:8px}
 .cols .card h3 svg{color:var(--brand)}
 .cols .card p{margin:0;color:var(--muted)}
+.fmt-wrap{overflow-x:auto;margin-bottom:20px;border:1px solid var(--line);border-radius:12px}
+.fmt{width:100%;border-collapse:collapse;font-size:15px}
+.fmt th,.fmt td{text-align:left;vertical-align:top;padding:10px 14px;border-bottom:1px solid var(--line)}
+.fmt tbody tr:last-child>*{border-bottom:0}
+.fmt thead th{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:650}
+.fmt tbody th{font-weight:650;white-space:nowrap}
+.fmt td:last-child{color:var(--muted)}
+.fmt code{display:inline-block;margin:1px 2px 1px 0;padding:1px 6px;border-radius:6px;background:var(--accent-soft);font-size:13.5px;white-space:nowrap}
+@media (max-width:640px){.fmt thead{display:none}.fmt tr{display:block;padding:10px 14px;border-bottom:1px solid var(--line)}.fmt tbody tr:last-child{border-bottom:0}.fmt th,.fmt td{display:block;padding:2px 0;border:0}.fmt tbody th{white-space:normal}}
 .faq details{border-bottom:1px solid var(--line);padding:4px 0}
 .faq summary{cursor:pointer;font-weight:650;min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none}
 .faq summary::-webkit-details-marker{display:none}

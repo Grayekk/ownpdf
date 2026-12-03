@@ -10,6 +10,10 @@ test('detectKind: PDF, zdjęcia i Office po rozszerzeniu i typie MIME', () => {
   assert.deepEqual(C.detectKind('skan.jpeg', ''), { kind: 'image', ext: 'jpg' });
   assert.deepEqual(C.detectKind('zdjecie', 'image/webp'), { kind: 'image', ext: 'webp' });
   assert.deepEqual(C.detectKind('raport.docx', ''), { kind: 'office', ext: 'docx' });
+  // każde rozszerzenie z pola wyboru pliku (accept w index.html) musi być rozpoznane
+  const accept = /accept="([^"]+)"/.exec(require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'index.html'), 'utf8'))[1];
+  for (const e of accept.split(',').filter(x => x.startsWith('.'))) assert.ok(C.detectKind('plik' + e, '').kind, e);
+  assert.deepEqual(C.detectKind('makra.xlsm', ''), { kind: 'office', ext: 'xlsm' });
   assert.deepEqual(C.detectKind('budżet.ods', ''), { kind: 'office', ext: 'ods' });
   assert.deepEqual(C.detectKind('notatka', 'text/plain'), { kind: 'office', ext: 'txt' });
   assert.equal(C.detectKind('film.mp4', 'video/mp4').kind, null);

@@ -24,6 +24,7 @@ Wszystkie istotne zmiany w tym projekcie. Format: [Keep a Changelog](https://kee
   - Izolacja strony (COOP/COEP) zapewniana przez Service Workera.
 - Pobieranie z własną nazwą pliku, „Pobierz zaznaczone”, udostępnianie (Web Share).
 - Czytelny komunikat dla PDF-ów chronionych hasłem.
+- Sekcja „Obsługiwane formaty” z listą wszystkich przyjmowanych rozszerzeń i silników konwersji.
 - Interfejs po polsku i angielsku, dostępność z klawiatury i czytnika ekranu, wygodna obsługa na telefonie.
 - Praca offline i instalacja na ekranie głównym (Service Worker, manifest, ikony).
 - SEO:

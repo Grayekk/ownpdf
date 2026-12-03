@@ -91,7 +91,7 @@
       <p class="drop-t" data-i18n="dropT">Upuść tutaj pliki</p>
       <p class="drop-s" data-i18n="dropS">PDF, zdjęcia (JPG, PNG, WebP) oraz Word, Excel, PowerPoint, OpenDocument, RTF i TXT – kilka naraz</p>
       <button type="button" class="btn primary big" id="pick"><svg><use href="#i-plus"/></svg><span data-i18n="pick">Wybierz pliki</span></button>
-      <p class="drop-h" data-i18n="dropH">albo wklej zdjęcie ze schowka (Ctrl+V)</p>
+      <p class="drop-h"><span data-i18n="dropH">albo wklej zdjęcie ze schowka (Ctrl+V)</span> · <a href="#formaty" data-i18n="dropFmt">wszystkie formaty</a></p>
       <p class="drop-priv"><svg aria-hidden="true"><use href="#i-lock"/></svg><span data-i18n="dropPriv">Pliki zostają na Twoim urządzeniu</span></p>
     </div>
     <input type="file" id="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.docx,.xlsx,.xlsm,.pptx,.odt,.ods,.odp,.rtf,.txt,.doc,.xls,.ppt,.csv,application/pdf,image/jpeg,image/png,image/webp" hidden>
@@ -361,6 +361,23 @@
     <div class="card"><h3><svg aria-hidden="true"><use href="#i-lock"/></svg><span data-i18n="why1H">Pliki nie opuszczają urządzenia</span></h3><p data-i18n="why1P">Umowy, PIT-y, skany dowodu, wyciągi z banku – wszystko przetwarza Twoja przeglądarka. Nie ma serwera, na który można by coś wysłać.</p></div>
     <div class="card"><h3><svg aria-hidden="true"><use href="#i-plane"/></svg><span data-i18n="why2H">Sprawdź to sam: tryb samolotowy</span></h3><p data-i18n="why2P">Otwórz OwnPDF, włącz tryb samolotowy i dalej łącz, dziel i obracaj. Działa, bo nic nie musi iść przez internet.</p></div>
     <div class="card"><h3><svg aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="why3H">Bez kont, limitów i reklam</span></h3><p data-i18n="why3P">Nie ma planów płatnych, limitu plików ani stron, znaków wodnych „wersji darmowej”, reklam i analityki.</p></div>
+  </div>
+  <h2 id="formaty" data-i18n="fmtH">Obsługiwane formaty</h2>
+  <p class="sub" data-i18n="fmtSub">Te pliki możesz dodać na stół – kilka naraz, różnych rodzajów. Wynik pobierzesz jako PDF, a strony także jako JPG lub PNG (kilka plików w ZIP).</p>
+  <div class="fmt-wrap">
+    <table class="fmt">
+      <thead><tr><th scope="col" data-i18n="fmtColK">Rodzaj</th><th scope="col" data-i18n="fmtColE">Rozszerzenia</th><th scope="col" data-i18n="fmtColH">Jak działa</th></tr></thead>
+      <tbody>
+      <tr><th scope="row" data-i18n="fmtPdf">PDF</th><td><code>.pdf</code></td><td data-i18n="fmtPdfH">Otwierany od razu, bez konwersji. Pliki z hasłem nie są obsługiwane.</td></tr>
+      <tr><th scope="row" data-i18n="fmtImg">Zdjęcia i skany</th><td><code>.jpg</code> <code>.jpeg</code> <code>.png</code> <code>.webp</code></td><td data-i18n="fmtImgH">Każde zdjęcie to jedna strona. Można też wkleić obraz ze schowka (Ctrl+V).</td></tr>
+      <tr><th scope="row" data-i18n="fmtWord">Word</th><td><code>.docx</code></td><td data-i18n="fmtFast">Szybka konwersja od razu, dokładna (LibreOffice) na życzenie.</td></tr>
+      <tr><th scope="row" data-i18n="fmtSheet">Excel i arkusze</th><td><code>.xlsx</code> <code>.xlsm</code> <code>.xls</code> <code>.ods</code> <code>.csv</code></td><td data-i18n="fmtFast">Szybka konwersja od razu, dokładna (LibreOffice) na życzenie.</td></tr>
+      <tr><th scope="row" data-i18n="fmtPpt">PowerPoint</th><td><code>.pptx</code></td><td data-i18n="fmtFast">Szybka konwersja od razu, dokładna (LibreOffice) na życzenie.</td></tr>
+      <tr><th scope="row" data-i18n="fmtTxt">Zwykły tekst</th><td><code>.txt</code></td><td data-i18n="fmtFast">Szybka konwersja od razu, dokładna (LibreOffice) na życzenie.</td></tr>
+      <tr><th scope="row" data-i18n="fmtOd">OpenDocument (tekst, prezentacja)</th><td><code>.odt</code> <code>.odp</code></td><td data-i18n="fmtExact">Tylko dokładna konwersja (LibreOffice, jednorazowe pobranie ok. 150 MB).</td></tr>
+      <tr><th scope="row" data-i18n="fmtOld">Starszy Word i PowerPoint, RTF</th><td><code>.doc</code> <code>.ppt</code> <code>.rtf</code></td><td data-i18n="fmtExact">Tylko dokładna konwersja (LibreOffice, jednorazowe pobranie ok. 150 MB).</td></tr>
+      </tbody>
+    </table>
   </div>
   <h2 id="faq" data-i18n="faqH">Najczęstsze pytania</h2>
   <div class="faq">

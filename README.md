@@ -41,6 +41,21 @@ Popularne serwisy „PDF online” wysyłają umowy, skany dowodów i faktury na
 | **Office → PDF** | DOCX, XLSX/XLSM/XLS/ODS/CSV, PPTX i TXT od razu w szybkim silniku. ODT, ODP, RTF, DOC i PPT oraz trudne dokumenty obsługuje dokładny silnik LibreOffice. |
 | **Pobieranie** | Własna nazwa pliku, „Pobierz zaznaczone” i udostępnianie z telefonu (Web Share). |
 
+### Obsługiwane formaty
+
+| Rodzaj | Rozszerzenia | Silnik |
+|---|---|---|
+| PDF | `.pdf` | bez konwersji (bez plików chronionych hasłem) |
+| Zdjęcia i skany | `.jpg` `.jpeg` `.png` `.webp` (także wklejone Ctrl+V) | każde zdjęcie to jedna strona |
+| Word | `.docx` | szybki + dokładny |
+| Excel i arkusze | `.xlsx` `.xlsm` `.xls` `.ods` `.csv` | szybki + dokładny |
+| PowerPoint | `.pptx` | szybki + dokładny |
+| Zwykły tekst | `.txt` | szybki + dokładny |
+| OpenDocument | `.odt` `.odp` | tylko dokładny |
+| Starszy Word i PowerPoint, RTF | `.doc` `.ppt` `.rtf` | tylko dokładny |
+
+Wynik pobierasz jako PDF, a strony także jako JPG lub PNG (kilka plików w ZIP).
+
 ### Prywatność
 
 Żadne zapytanie sieciowe nie zawiera Twoich plików. Bez konta, ciasteczek, reklam i analityki.
@@ -90,6 +105,7 @@ Free PDF tools and document conversion that run **100% in your browser**: your f
   - A **fast** built-in one: docx-to-pdf-wasm, SheetJS, and our own PPTX/TXT renderers.
   - An **exact** one: LibreOffice in WebAssembly. It is a one-time ~150 MB download, works offline afterwards and never sees anything but your own browser.
 - **Private**: no uploads, no account, cookies, ads or analytics. The only network request apart from the site itself is the optional LibreOffice engine download.
+- **Accepted files**: `.pdf`, `.jpg` `.jpeg` `.png` `.webp`, `.docx`, `.xlsx` `.xlsm` `.xls` `.ods` `.csv`, `.pptx`, `.txt` (fast + exact engine) and `.odt` `.odp` `.doc` `.ppt` `.rtf` (exact engine only).
 - **Offline & installable** via *Add to Home Screen*.
 - **Honest limits**: OwnPDF does not open password-protected PDFs, compress PDFs, edit PDF text or convert PDF to Word.
 
