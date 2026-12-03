@@ -29,12 +29,14 @@ const handlers = {
 
   /** Jeden PDF z listy stron. */
   async build(args) {
-    return OwnPDFOps.buildPdf(PDFLib, Object.assign({}, args, { sources }));
+    const src = await withImageQuality(args.pages, args.images);
+    return OwnPDFOps.buildPdf(PDFLib, Object.assign({}, args, { sources: src }));
   },
 
   /** Podział na kilka plików → jeden PDF (gdy grupa jest jedna) albo ZIP. */
   async split(args, progress) {
-    const files = await OwnPDFOps.splitPdf(PDFLib, Object.assign({}, args, { sources }), (i, n) => progress({ step: 'pdf', i, n }));
+    const src = await withImageQuality(args.pages, args.images);
+    const files = await OwnPDFOps.splitPdf(PDFLib, Object.assign({}, args, { sources: src }), (i, n) => progress({ step: 'pdf', i, n }));
     if (files.length === 1) return { single: files[0] };
     return { zip: await zipFiles(files, progress) };
   },
@@ -44,6 +46,46 @@ const handlers = {
     return zipFiles(files, progress);
   }
 };
+
+/**
+ * Zmniejszone wersje zdjęć dla jakości „wysoka”/„średnia” (JPEG na białym tle, przez OffscreenCanvas).
+ * Wersje są pamiętane – ponowne pobranie nie koduje zdjęć od nowa. Bez OffscreenCanvas: oryginały.
+ */
+async function withImageQuality(pages, images) {
+  const quality = images && images.quality;
+  const q = OwnPDFCore.IMAGE_QUALITY[quality];
+  if (!q || typeof OffscreenCanvas === 'undefined' || typeof createImageBitmap === 'undefined') return sources;
+  const out = Object.assign(Object.create(null), sources);
+  for (const id of new Set(pages.filter(p => !p.blank).map(p => p.src))) {
+    const s = sources[id];
+    if (!s || s.type !== 'image') continue;
+    s.variants = s.variants || {};
+    if (!s.variants[quality]) s.variants[quality] = await shrink(s, q);
+    out[id] = s.variants[quality];
+  }
+  return out;
+}
+
+async function shrink(s, q) {
+  const o = s.orientation || 1;
+  const target = OwnPDFCore.scaleToMax(s.w, s.h, q.max);
+  // nie ma czego zmniejszać, a JPEG już jest lekki – zostaw oryginał
+  if (target.w === s.w && s.mime === 'image/jpeg' && s.bytes.length <= s.w * s.h * q.bpp * 1.4) return s;
+  const bmp = await createImageBitmap(new Blob([s.bytes], { type: s.mime }), { imageOrientation: 'from-image' });
+  // Współczesne przeglądarki stosują orientację EXIF; gdyby nie (dla 5–8 widać to po wymiarach), zostawiamy ją dla PDF.
+  const notApplied = o >= 5 && s.w !== s.h && bmp.width === s.w && bmp.height === s.h;
+  const d = OwnPDFCore.scaleToMax(bmp.width, bmp.height, q.max);
+  const cv = new OffscreenCanvas(d.w, d.h);
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, d.w, d.h);
+  ctx.drawImage(bmp, 0, 0, d.w, d.h);
+  bmp.close();
+  const blob = await cv.convertToBlob({ type: 'image/jpeg', quality: q.q });
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  if (bytes.length >= s.bytes.length && target.w === s.w) return s;
+  return { type: 'image', name: s.name, mime: 'image/jpeg', bytes, w: d.w, h: d.h, orientation: notApplied ? o : 1 };
+}
 
 async function zipFiles(files, progress) {
   need('vendor/jszip/jszip.min.js');

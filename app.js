@@ -129,7 +129,10 @@
     sources: id → { id, name, kind, color, doc (pdf.js), count, sizes:[{w,h,rot}] }
     pages:   [{ uid, src, index, rot, blank? }]  – kolejność = kolejność w wyniku
   */
-  const S = { sources: new Map(), pages: [], sel: new Set(), anchor: null, focus: null, undo: [], redo: [], colorN: 0 };
+  const S = {
+    sources: new Map(), pages: [], sel: new Set(), anchor: null, focus: null, undo: [], redo: [], colorN: 0,
+    img: { page: 'a4', orient: 'auto', margin: 'small', quality: 'original' } // ustawienia stron ze zdjęciami
+  };
   let uidN = 0;
   const uid = p => p + (++uidN).toString(36);
   let nameDirty = false;
@@ -173,14 +176,16 @@
     const files = Array.from(list || []);
     if (!files.length) return;
     const before = snapshot();
-    let added = 0, lastName = '';
+    let added = 0, lastName = '', imagesAdded = 0;
     for (const f of files) {
       const k = C.detectKind(f.name, f.type);
       try {
         if (k.kind === 'pdf') {
           const bytes = new Uint8Array(await f.arrayBuffer());
           if (await withBusy(t('loading', { name: f.name }), () => addPdf(f.name, bytes))) { added++; lastName = f.name; }
-        } else if (k.kind === 'image' || k.kind === 'office') {
+        } else if (k.kind === 'image') {
+          if (await withBusy(t('loading', { name: f.name }), () => addImage(f))) { added++; lastName = f.name; imagesAdded++; }
+        } else if (k.kind === 'office') {
           notice(esc(t('notYet', { name: f.name })), 'info');
         } else {
           notice(t('unsupported', { name: '<b>' + esc(f.name) + '</b>' }), 'bad');
@@ -194,7 +199,62 @@
       commit(before);
       toast(added === 1 ? t('added', { name: lastName }) : t('addedN', { n: added }));
       afterAdd();
+      if (imagesAdded) document.dispatchEvent(new CustomEvent('ownpdf:images-added', { detail: { n: imagesAdded } }));
     }
+  }
+
+  /**
+   * Zdjęcie → źródło z jedną stroną. JPEG i PNG trafiają do PDF bez zmian (wymiary i EXIF z nagłówka),
+   * WebP i inne formaty przeglądarka przekodowuje na JPEG (albo PNG, gdy jest przezroczystość).
+   */
+  async function addImage(file) {
+    let bytes = new Uint8Array(await file.arrayBuffer());
+    let info = C.imageInfo(bytes);
+    try {
+      if (!info) {
+        bytes = await reencodeImage(file);
+        info = C.imageInfo(bytes);
+      }
+      if (!info) throw new Error('format');
+    } catch (e) {
+      notice(t('imgBad', { name: esc(file.name) }), 'bad');
+      return null;
+    }
+    const src = newSource(file.name, 'image');
+    src.img = info;
+    src.size = bytes.length;
+    src.blob = new Blob([bytes], { type: info.mime });
+    src.url = URL.createObjectURL(src.blob);
+    src.count = 1;
+    await rpc('put', { id: src.id, source: { type: 'image', name: file.name, mime: info.mime, bytes, w: info.w, h: info.h, orientation: info.orientation } }, [bytes.buffer]);
+    S.sources.set(src.id, src);
+    S.pages.push({ uid: uid('p'), src: src.id, index: 0, rot: 0 });
+    if (!nameDirty) $('out-name').value = C.outputFileName(firstSourceName() || file.name);
+    return src;
+  }
+
+  /** Przekodowanie przez przeglądarkę (WebP, HEIC w Safari itp.): JPEG 0.92, a gdy obraz ma przezroczystość – PNG. */
+  async function reencodeImage(file) {
+    const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    const cv = document.createElement('canvas');
+    cv.width = bmp.width; cv.height = bmp.height;
+    const ctx = cv.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(bmp, 0, 0);
+    bmp.close();
+    let alpha = false;
+    const step = Math.max(1, Math.floor(Math.sqrt((cv.width * cv.height) / 250000)));
+    const data = ctx.getImageData(0, 0, cv.width, cv.height).data;
+    for (let y = 0; y < cv.height && !alpha; y += step) for (let x = 0; x < cv.width; x += step) { if (data[(y * cv.width + x) * 4 + 3] < 250) { alpha = true; break; } }
+    if (!alpha) { ctx.globalCompositeOperation = 'destination-over'; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height); }
+    const blob = await new Promise(r => cv.toBlob(r, alpha ? 'image/png' : 'image/jpeg', 0.92));
+    cv.width = cv.height = 0;
+    return new Uint8Array(await blob.arrayBuffer());
+  }
+
+  /** Układ zdjęcia na stronie wg bieżących ustawień (zakładka „Zdjęcia”). */
+  function imgLayout(src) {
+    const d = C.orientedSize(src.img.w, src.img.h, src.img.orientation);
+    return C.imageLayout(d.w, d.h, S.img);
   }
 
   function newSource(name, kind) {
@@ -301,6 +361,7 @@
     if (!p) return null;
     if (p.blank) return C.rotatedSize(p.blank.w, p.blank.h, p.rot);
     const s = S.sources.get(p.src);
+    if (s && s.kind === 'image') { const L = imgLayout(s); return C.rotatedSize(L.pageW, L.pageH, p.rot); }
     const z = s && s.sizes[p.index];
     if (!z) return null;
     return C.rotatedSize(z.w, z.h, C.addRotation(z.rot, p.rot));
@@ -435,7 +496,7 @@
     const color = src ? src.color : 'var(--line)';
     el.style.setProperty('--c', color);
     el.querySelector('.cap b').textContent = i + 1;
-    el.querySelector('.cap .src').textContent = src ? src.name + ' · ' + t('pageOf', { n: p.index + 1 }) : t('blankPage');
+    el.querySelector('.cap .src').textContent = !src ? t('blankPage') : src.kind === 'image' ? src.name : src.name + ' · ' + t('pageOf', { n: p.index + 1 });
     const lbl = (src ? t('tileLabel', { n: i + 1, name: src.name, p: p.index + 1 }) : t('tileBlank', { n: i + 1 })) +
       (p.rot ? t('rotatedBy', { deg: p.rot }) : '');
     el.setAttribute('aria-label', lbl);
@@ -451,6 +512,8 @@
       if (p.blank) {
         const s = scaleBox(p.blank.w, p.blank.h);
         thumb.innerHTML = '<span class="blank" style="width:' + s.w + '%;aspect-ratio:' + p.blank.w + '/' + p.blank.h + '"></span>';
+      } else if (src.kind === 'image') {
+        thumb.innerHTML = imagePageHtml(src);
       } else if (thumbs.has(key)) {
         thumb.innerHTML = '<img alt="" src="' + thumbs.get(key) + '">';
       } else {
@@ -464,7 +527,15 @@
     if (p.rot && !badge) { badge = document.createElement('span'); badge.className = 'rot-badge'; thumb.appendChild(badge); }
     if (badge) { if (p.rot) badge.textContent = p.rot + '°'; else badge.remove(); }
   }
-  const scaleBox = (w, h) => (w >= h ? { w: 100 } : { w: Math.round((w / h) * 100) });
+  const scaleBox = (w, h) => (w >= h ? { w: 100 } : { w: Math.round((w / h) * 1000) / 10 });
+  const pct = v => (Math.round(v * 10000) / 100) + '%';
+  /** Strona ze zdjęciem w miniaturze: biała kartka w proporcjach strony, zdjęcie tam, gdzie będzie w PDF. */
+  function imagePageHtml(src) {
+    const L = imgLayout(src);
+    const W = L.pageW, H = L.pageH;
+    return '<span class="blank ipage" style="width:' + scaleBox(W, H).w + '%;aspect-ratio:' + W + '/' + H + '">' +
+      '<img alt="" draggable="false" src="' + src.url + '" style="left:' + pct(L.x / W) + ';top:' + pct((H - L.y - L.h) / H) + ';width:' + pct(L.w / W) + ';height:' + pct(L.h / H) + '"></span>';
+  }
 
   function renderGrid() {
     const seen = new Set();
@@ -540,7 +611,12 @@
 
   // ============================================================ Miniatury (najpierw widoczne, po 2 naraz)
   const thumbs = new Map(); // klucz → blob URL
-  const thumbKey = p => (p.blank ? 'blank:' + p.blank.w + 'x' + p.blank.h : p.src + ':' + p.index);
+  const thumbKey = p => {
+    if (p.blank) return 'blank:' + p.blank.w + 'x' + p.blank.h;
+    const s = S.sources.get(p.src);
+    if (s && s.kind === 'image') return 'img:' + p.src + ':' + S.img.page + S.img.orient + S.img.margin;
+    return p.src + ':' + p.index;
+  };
   const queue = [];
   let active = 0;
   const io = 'IntersectionObserver' in window ? new IntersectionObserver(entries => {
@@ -559,7 +635,7 @@
       const u = queue.shift();
       const p = S.pages.find(x => x.uid === u);
       const el = tiles.get(u);
-      if (!p || !el || p.blank) continue;
+      if (!p || !el || p.blank || S.sources.get(p.src).kind !== 'pdf') continue;
       const key = thumbKey(p);
       if (thumbs.has(key)) { el.querySelector('.thumb').dataset.key = ''; updateTile(el, p, pageIndex(u)); unobserve(el); continue; }
       active++;
@@ -572,29 +648,63 @@
     }
   }
 
-  /** Renderuje stronę do obrazka (blob URL). maxPx – dłuższy bok w pikselach urządzenia. */
-  async function renderPageImage(src, index, maxPx, rotation = 0, type = 'image/jpeg', quality = 0.85) {
-    const page = await src.doc.getPage(index + 1);
-    const rot = (page.rotate + rotation) % 360;
-    const vp1 = page.getViewport({ scale: 1, rotation: rot });
-    const scale = maxPx / Math.max(vp1.width, vp1.height);
-    const vp = page.getViewport({ scale, rotation: rot });
+  /**
+   * Strona stołu → płótno (tak, jak będzie wyglądać w wyniku, z obrotem).
+   * opt = { maxPx } (dłuższy bok w pikselach) albo { dpi }.
+   */
+  async function rasterize(p, opt) {
+    const size = (w, h) => {
+      if (opt.dpi) return C.rasterSize(w, h, opt.dpi);
+      const s = opt.maxPx / Math.max(w, h);
+      return { w: Math.max(1, Math.round(w * s)), h: Math.max(1, Math.round(h * s)), scale: s };
+    };
     const cv = document.createElement('canvas');
-    cv.width = Math.max(1, Math.round(vp.width));
-    cv.height = Math.max(1, Math.round(vp.height));
+    const src = p.blank ? null : S.sources.get(p.src);
+    if (src && src.kind === 'pdf') {
+      const page = await src.doc.getPage(p.index + 1);
+      const rot = (page.rotate + p.rot) % 360;
+      const vp1 = page.getViewport({ scale: 1, rotation: rot });
+      const z = size(vp1.width, vp1.height);
+      const vp = page.getViewport({ scale: z.scale, rotation: rot });
+      cv.width = Math.max(1, Math.round(vp.width));
+      cv.height = Math.max(1, Math.round(vp.height));
+      const ctx = cv.getContext('2d', { alpha: false });
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, cv.width, cv.height);
+      await page.render({ canvasContext: ctx, viewport: vp, background: '#ffffff' }).promise;
+      page.cleanup();
+      return cv;
+    }
+    // zdjęcie albo pusta strona – składamy sami
+    let W, H, L = null;
+    if (src) { L = imgLayout(src); W = L.pageW; H = L.pageH; } else { W = p.blank.w; H = p.blank.h; }
+    const vis = C.rotatedSize(W, H, p.rot);
+    const z = size(vis.w, vis.h);
+    cv.width = z.w; cv.height = z.h;
     const ctx = cv.getContext('2d', { alpha: false });
     ctx.fillStyle = '#fff';
     ctx.fillRect(0, 0, cv.width, cv.height);
-    await page.render({ canvasContext: ctx, viewport: vp, background: '#ffffff' }).promise;
-    page.cleanup();
+    if (src) {
+      const bmp = await createImageBitmap(src.blob, { imageOrientation: 'from-image' });
+      const sc = z.scale;
+      ctx.translate(cv.width / 2, cv.height / 2);
+      ctx.rotate((p.rot * Math.PI) / 180);
+      ctx.translate((-W * sc) / 2, (-H * sc) / 2);
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(bmp, L.x * sc, (H - L.y - L.h) * sc, L.w * sc, L.h * sc);
+      bmp.close();
+    }
+    return cv;
+  }
+  async function pageBlob(p, opt, type = 'image/jpeg', quality = 0.85) {
+    const cv = await rasterize(p, opt);
     const blob = await new Promise(r => cv.toBlob(r, type, quality));
     cv.width = cv.height = 0;
     return blob;
   }
   async function renderThumb(p) {
-    const src = S.sources.get(p.src);
     const px = Math.round(220 * Math.min(2, window.devicePixelRatio || 1));
-    return URL.createObjectURL(await renderPageImage(src, p.index, px));
+    return URL.createObjectURL(await pageBlob(Object.assign({}, p, { rot: 0 }), { maxPx: px }));
   }
 
   // ============================================================ Siatka: mysz, dotyk, klawiatura
@@ -851,10 +961,9 @@
   async function renderPv(div, W) {
     const p = S.pages.find(x => x.uid === div.dataset.uid);
     if (!p || p.blank) return;
-    const src = S.sources.get(p.src);
     const px = Math.round(W * Math.min(2, window.devicePixelRatio || 1));
     try {
-      const blob = await renderPageImage(src, p.index, px * 1.42, p.rot, 'image/jpeg', 0.9);
+      const blob = await pageBlob(p, { maxPx: px * 1.42 }, 'image/jpeg', 0.9);
       const url = URL.createObjectURL(blob);
       pvUrls.push(url);
       const img = new Image();
@@ -899,7 +1008,7 @@
     return n;
   }
   const pagesPayload = list => list.map(p => ({ src: p.src, index: p.index, rot: p.rot, blank: p.blank }));
-  function exportOptions() { return {}; }
+  function exportOptions() { return { images: Object.assign({}, S.img) }; }
 
   async function buildBlob(list) {
     const bytes = await withBusy(t('building'), () => rpc('build', Object.assign({ pages: pagesPayload(list) }, exportOptions())));
@@ -1003,6 +1112,53 @@
   $('extract').addEventListener('click', extract);
   document.addEventListener('ownpdf:render', () => renderSplit(false));
   document.addEventListener('ownpdf:lang', () => renderSplit(false));
+
+  // ============================================================ Zdjęcia → PDF (ustawienia stron ze zdjęciami)
+  const radio = name => (document.querySelector('input[name=' + name + ']:checked') || {}).value;
+  function renderImgPanel() {
+    const imgs = [...new Set(S.pages.filter(p => !p.blank && S.sources.get(p.src).kind === 'image').map(p => p.src))].map(id => S.sources.get(id));
+    $('img-orient').disabled = S.img.page === 'fit';
+    if (!imgs.length) { $('img-est').textContent = t('imgEstNone'); return; }
+    const list = imgs.map(s => ({ size: s.size, w: s.img.w, h: s.img.h }));
+    const est = C.estimateImagesSize(list, S.img.quality);
+    const orig = list.reduce((a, b) => a + b.size, 0);
+    $('img-est').innerHTML = t('imgEst', { n: imgs.length, est: C.formatBytes(est, LANG), orig: C.formatBytes(orig, LANG) });
+  }
+  ['img-page', 'img-orient', 'img-margin', 'img-quality'].forEach(id => $(id).addEventListener('change', () => {
+    S.img = { page: radio('imgpage'), orient: radio('imgorient'), margin: radio('imgmargin'), quality: radio('imgquality') };
+    render(); // miniatury stron ze zdjęciami pokazują nowy układ
+  }));
+  document.addEventListener('ownpdf:render', renderImgPanel);
+  document.addEventListener('ownpdf:lang', renderImgPanel);
+
+  // ============================================================ PDF → obrazy
+  async function toImages() {
+    const scope = radio('tiscope');
+    const list = scope === 'sel' ? S.pages.filter(p => S.sel.has(p.uid)) : S.pages;
+    if (!list.length) { toast(scope === 'sel' ? t('noSel') : t('emptyBench')); return; }
+    const ext = radio('tiformat');
+    const dpi = Number(radio('tidpi'));
+    const type = ext === 'png' ? 'image/png' : 'image/jpeg';
+    const base = $('out-name').value.replace(/\.pdf$/i, '') || C.baseName(firstSourceName());
+    const positions = list.map(p => pageIndex(p.uid) + 1);
+    const names = C.imageNames(base, positions, S.pages.length, ext);
+    try {
+      await withBusy(t('rendering', { i: 0, n: list.length }), async () => {
+        const files = [];
+        for (let i = 0; i < list.length; i++) {
+          $('busy-t').textContent = t('rendering', { i: i + 1, n: list.length });
+          const blob = await pageBlob(list[i], { dpi }, type, 0.92);
+          files.push({ name: names[i], bytes: new Uint8Array(await blob.arrayBuffer()) });
+        }
+        if (files.length === 1) { saveBlob(new Blob([files[0].bytes], { type }), files[0].name); toast(t('downloaded', { name: files[0].name })); return; }
+        const zip = await rpc('zip', { files }, files.map(f => f.bytes.buffer), p => { $('busy-t').textContent = t('zipping', { p: p.percent }); });
+        const zn = C.ensureExt(base + (LANG === 'en' ? '-images' : '-obrazy'), 'zip');
+        saveBlob(new Blob([zip], { type: 'application/zip' }), zn);
+        toast(t('downloaded', { name: zn }));
+      });
+    } catch (e) { reportError(e); }
+  }
+  $('ti-go').addEventListener('click', toImages);
 
   // ============================================================ Panel narzędzi (zakładki)
   function selectTab(name) {
@@ -1156,5 +1312,5 @@
   render();
 
   // Dostęp dla testów w przeglądarce (tools/smoke.mjs) i dla kolejnych modułów.
-  window.OwnPDF = { S, t, rpc, addFiles, render, notice, toast, withBusy, saveBlob, pdfjs, PDFJS_OPTS, renderPageImage, selectTab, commit, snapshot, uid, lang: () => LANG };
+  window.OwnPDF = { S, t, rpc, addFiles, addPdf, render, notice, toast, withBusy, saveBlob, pdfjs, PDFJS_OPTS, rasterize, selectTab, commit, snapshot, uid, lang: () => LANG };
 })();

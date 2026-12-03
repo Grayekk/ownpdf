@@ -114,6 +114,8 @@
     <div class="ptabs" role="tablist" id="ptabs" aria-label="Narzędzia" data-i18n-al="panelLabel">
       <button type="button" role="tab" id="tab-dl" aria-controls="p-dl" aria-selected="true" data-tab="dl"><svg aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="tabDl">Pobierz</span></button>
       <button type="button" role="tab" id="tab-split" aria-controls="p-split" aria-selected="false" data-tab="split" tabindex="-1"><svg aria-hidden="true"><use href="#i-split"/></svg><span data-i18n="tabSplit">Podziel</span></button>
+      <button type="button" role="tab" id="tab-img" aria-controls="p-img" aria-selected="false" data-tab="img" tabindex="-1"><svg aria-hidden="true"><use href="#i-image"/></svg><span data-i18n="tabImg">Zdjęcia</span></button>
+      <button type="button" role="tab" id="tab-toimg" aria-controls="p-toimg" aria-selected="false" data-tab="toimg" tabindex="-1"><svg aria-hidden="true"><use href="#i-image"/></svg><span data-i18n="tabToImg">PDF → obrazy</span></button>
     </div>
 
     <section class="pbody" role="tabpanel" id="p-dl" aria-labelledby="tab-dl">
@@ -154,6 +156,59 @@
       <p class="hint" data-i18n="extractHint">Zaznaczone strony trafią do nowego pliku PDF (w kolejności ze stołu).</p>
       <label class="check"><input type="checkbox" id="extract-rm"><span data-i18n="extractRm">Potem usuń je ze stołu</span></label>
       <button type="button" class="btn wide" id="extract-go" data-needs-sel><svg><use href="#i-extract"/></svg><span data-i18n="extractGo">Wyodrębnij do nowego PDF</span></button>
+    </section>
+
+    <section class="pbody" role="tabpanel" id="p-img" aria-labelledby="tab-img" hidden>
+      <h3 data-i18n="imgH">Strony ze zdjęciami</h3>
+      <p class="hint" id="img-none" data-i18n="imgNone">Dodaj zdjęcia (JPG, PNG, WebP) – każde stanie się stroną PDF. Zdjęcia z telefonu obracamy automatycznie według EXIF.</p>
+      <fieldset class="seg" id="img-page">
+        <legend data-i18n="imgPage">Rozmiar strony</legend>
+        <label><input type="radio" name="imgpage" value="a4" checked><span>A4</span></label>
+        <label><input type="radio" name="imgpage" value="letter"><span>Letter</span></label>
+        <label><input type="radio" name="imgpage" value="fit"><span data-i18n="imgFit">Dopasuj do zdjęcia</span></label>
+      </fieldset>
+      <fieldset class="seg" id="img-orient">
+        <legend data-i18n="imgOrient">Orientacja</legend>
+        <label><input type="radio" name="imgorient" value="auto" checked><span data-i18n="imgAuto">Automatyczna</span></label>
+        <label><input type="radio" name="imgorient" value="portrait"><span data-i18n="imgPortrait">Pionowa</span></label>
+        <label><input type="radio" name="imgorient" value="landscape"><span data-i18n="imgLandscape">Pozioma</span></label>
+      </fieldset>
+      <fieldset class="seg" id="img-margin">
+        <legend data-i18n="imgMargin">Marginesy</legend>
+        <label><input type="radio" name="imgmargin" value="none"><span data-i18n="imgMNone">Brak</span></label>
+        <label><input type="radio" name="imgmargin" value="small" checked><span data-i18n="imgMSmall">Małe</span></label>
+        <label><input type="radio" name="imgmargin" value="large"><span data-i18n="imgMLarge">Duże</span></label>
+      </fieldset>
+      <fieldset class="seg" id="img-quality">
+        <legend data-i18n="imgQuality">Jakość zdjęć</legend>
+        <label><input type="radio" name="imgquality" value="original" checked><span data-i18n="imgQOrig">Oryginał</span></label>
+        <label><input type="radio" name="imgquality" value="high"><span data-i18n="imgQHigh">Wysoka</span></label>
+        <label><input type="radio" name="imgquality" value="medium"><span data-i18n="imgQMed">Średnia</span></label>
+      </fieldset>
+      <p class="hint" id="img-est" aria-live="polite"></p>
+      <p class="hint" data-i18n="imgQHint">„Wysoka” – do druku (ok. 300 DPI na A4), „Średnia” – do wysyłki mailem. Oryginał wstawiamy bez ponownej kompresji.</p>
+    </section>
+
+    <section class="pbody" role="tabpanel" id="p-toimg" aria-labelledby="tab-toimg" hidden>
+      <h3 data-i18n="toImgH">Strony jako obrazy</h3>
+      <fieldset class="seg" id="ti-format">
+        <legend data-i18n="tiFormat">Format</legend>
+        <label><input type="radio" name="tiformat" value="jpg" checked><span>JPG</span></label>
+        <label><input type="radio" name="tiformat" value="png"><span>PNG</span></label>
+      </fieldset>
+      <fieldset class="seg" id="ti-dpi">
+        <legend data-i18n="tiDpi">Rozdzielczość</legend>
+        <label><input type="radio" name="tidpi" value="72"><span data-i18n="tiDpi72">72 DPI · ekran</span></label>
+        <label><input type="radio" name="tidpi" value="150" checked><span data-i18n="tiDpi150">150 DPI · standard</span></label>
+        <label><input type="radio" name="tidpi" value="300"><span data-i18n="tiDpi300">300 DPI · druk</span></label>
+      </fieldset>
+      <fieldset class="seg" id="ti-scope">
+        <legend data-i18n="tiScope">Które strony</legend>
+        <label><input type="radio" name="tiscope" value="all" checked><span data-i18n="tiAll">Wszystkie</span></label>
+        <label><input type="radio" name="tiscope" value="sel"><span data-i18n="tiSel">Zaznaczone</span></label>
+      </fieldset>
+      <button type="button" class="btn primary wide" id="ti-go"><svg><use href="#i-download"/></svg><span data-i18n="tiGo">Pobierz obrazy</span></button>
+      <p class="hint" data-i18n="tiHint">Kilka stron pobierzesz jako ZIP, jedną – jako sam obraz.</p>
     </section>
   </aside>
 </main>

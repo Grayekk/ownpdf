@@ -31,6 +31,9 @@ const fA = join(FIX, 'Umowa najmu.pdf'), fB = join(FIX, 'aneks.pdf'), fBig = joi
 await writeFile(fA, await H.makePdf(3, { label: 'A' }));
 await writeFile(fB, await H.makePdf(2, { label: 'B', size: [842, 595] }));
 await writeFile(fBig, await H.makePdf(220, { label: 'Duzy' }));
+const Core = require('../lib/core.js');
+const fPhoto = join(FIX, 'IMG_2041.jpg'); // zdjęcie z telefonu: zapisane poziomo, EXIF 6 = obróć w prawo
+await writeFile(fPhoto, require('../test/fixtures.js').withExifOrientation(H.fixture('photo.jpg'), 6));
 
 const browser = await launch();
 const { server, url } = await serve();
@@ -249,6 +252,78 @@ try {
   ok((await order(mob))[0] === 'aneks.pdf · s. 2', 'telefon: przytrzymanie i przeciągnięcie przenosi stronę');
   if (SHOTS) await mob.screenshot({ path: join(SHOTS, 'mobile.png') });
   await mob.context().close();
+
+  // ---------------------------------------------------------------- zdjęcia ↔ PDF
+  console.log('Zdjęcia ↔ PDF');
+  const ph = await newPage({ viewport: { width: 1280, height: 900 } });
+  await ph.goto(url + '?lang=pl');
+  // kolor piksela strony i (rasteryzacja jak przy miniaturze / eksporcie do obrazów)
+  const pixel = (i, fx, fy) => ph.evaluate(async ([i, fx, fy]) => {
+    const O = window.OwnPDF;
+    const cv = await O.rasterize(O.S.pages[i], { maxPx: 400 });
+    const d = cv.getContext('2d').getImageData(Math.floor(cv.width * fx), Math.floor(cv.height * fy), 1, 1).data;
+    return d[0] > 160 && d[1] < 90 && d[2] < 90 ? 'red' : d[2] > 150 && d[0] < 90 ? 'blue' : d[0] > 230 && d[1] > 230 && d[2] > 230 ? 'white' : [...d].slice(0, 3).join(',');
+  }, [i, fx, fy]);
+  await ph.setInputFiles('#file', [fA, fPhoto]);
+  await thumbsDone(ph, 4);
+  ok(await ph.locator('#grid .tile').count() === 4, 'PDF + zdjęcie z telefonu → 4 strony');
+  ok(await pixel(3, 0.68, 0.1) === 'red' && await pixel(3, 0.3, 0.1) === 'blue', 'miniatura: orientacja EXIF zastosowana (czerwony róg w prawym górnym)');
+  await ph.click('#tab-img');
+  const est0 = await ph.locator('#img-est').textContent();
+  await ph.check('input[name=imgquality][value=medium]', { force: true });
+  const est1 = await ph.locator('#img-est').textContent();
+  // zdjęcie testowe ma 1 KB – zmniejszanie nic nie daje, więc szacunek ma zostać taki sam (nigdy większy)
+  ok(/Szacowany rozmiar/.test(est0) && est0 === est1, 'szacowany rozmiar PDF (' + est1.trim() + ')');
+  await ph.check('input[name=imgquality][value=original]', { force: true });
+  await ph.check('input[name=imgmargin][value=none]', { force: true });
+  await ph.check('input[name=imgpage][value=letter]', { force: true });
+  await ph.click('#tab-dl');
+  const [dlP] = await Promise.all([ph.waitForEvent('download'), ph.click('#dl-all')]);
+  const outPdf = join(FIX, 'ze-zdjeciem.pdf');
+  await writeFile(outPdf, await readFile(await dlP.path()));
+  const infoP = await H.pageInfo(await readFile(outPdf));
+  ok(infoP.length === 4 && infoP[3].w === 612 && infoP[3].h === 792, 'eksport: zdjęcie na pionowej stronie Letter (' + infoP[3].w + '×' + infoP[3].h + ')');
+  // wynik z powrotem na stół – pdf.js pokazuje go tak samo jak miniatura
+  await ph.click('#clear');
+  await ph.setInputFiles('#file', outPdf);
+  await thumbsDone(ph, 4);
+  ok(await pixel(3, 0.68, 0.1) === 'red' && await pixel(3, 0.3, 0.1) === 'blue' && await pixel(3, 0.05, 0.5) === 'white', 'gotowy PDF: zdjęcie obrócone wg EXIF, wyśrodkowane');
+  // PDF → obrazy (ZIP)
+  await ph.click('#tab-toimg');
+  await ph.check('input[name=tidpi][value="72"]', { force: true });
+  const [dlZ] = await Promise.all([ph.waitForEvent('download'), ph.click('#ti-go')]);
+  const zipI = await JSZip.loadAsync(await readFile(await dlZ.path()));
+  const imgNames = Object.keys(zipI.files).sort();
+  const first = Core.imageInfo(await zipI.file(imgNames[0]).async('uint8array'));
+  ok(/\.zip$/.test(dlZ.suggestedFilename()) && imgNames.length === 4 && /-1\.jpg$/.test(imgNames[0]) && first && first.mime === 'image/jpeg' && first.w === 595, 'PDF → JPG 72 DPI: ZIP z 4 obrazami (' + imgNames[0] + ', ' + (first && first.w + '×' + first.h) + ')');
+  await ph.locator('#grid .tile').nth(1).click();
+  await ph.check('input[name=tiscope][value=sel]', { force: true });
+  await ph.check('input[name=tiformat][value=png]', { force: true });
+  const [dlS] = await Promise.all([ph.waitForEvent('download'), ph.click('#ti-go')]);
+  const one = Core.imageInfo(await readFile(await dlS.path()));
+  ok(/\.png$/.test(dlS.suggestedFilename()) && one && one.mime === 'image/png', 'jedna zaznaczona strona → pojedynczy PNG (' + dlS.suggestedFilename() + ')');
+  // duże zdjęcie (4000×3000, szum) – jakość „średnia” zmniejsza plik w workerze
+  await ph.click('#clear');
+  await ph.evaluate(async () => {
+    const c = document.createElement('canvas'); c.width = 4000; c.height = 3000;
+    const x = c.getContext('2d'), d = x.createImageData(4000, 3000);
+    for (let i = 0; i < d.data.length; i += 4) { const v = (Math.random() * 255) | 0; d.data[i] = v; d.data[i + 1] = (i / 4000) % 255; d.data[i + 2] = 255 - v; d.data[i + 3] = 255; }
+    x.putImageData(d, 0, 0);
+    const b = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92));
+    await window.OwnPDF.addFiles([new File([b], 'duze.jpg', { type: 'image/jpeg' })]);
+  });
+  await thumbsDone(ph, 1);
+  const bigPdf = async q => {
+    await ph.click('#tab-img');
+    await ph.check(`input[name=imgquality][value=${q}]`, { force: true });
+    await ph.click('#tab-dl');
+    const [d] = await Promise.all([ph.waitForEvent('download'), ph.click('#dl-all')]);
+    const b = await readFile(await d.path());
+    return { size: b.length, info: await H.pageInfo(b) };
+  };
+  const bo = await bigPdf('original'), bm = await bigPdf('medium');
+  ok(bm.size < bo.size / 3 && bm.info[0].w === 792 && bm.info[0].h === 612, `jakość średnia: ${Core.formatBytes(bo.size)} → ${Core.formatBytes(bm.size)}, strona nadal pozioma (Letter)`);
+  await ph.context().close();
 
   // ---------------------------------------------------------------- EN + ciemny motyw
   console.log('EN, ciemny motyw');

@@ -48,7 +48,16 @@ window.OwnPDFI18n = {
     splitRPh: 'e.g. 1-3, 5, 8-10', splitRHint: 'Each range becomes a separate file. Numbers as on the workbench; “7-” means from 7 to the end.',
     splitGo: 'Split and download', extractH: 'Extract the selected pages',
     extractHint: 'The selected pages go into a new PDF file (in the order from the workbench).',
-    extractRm: 'Then remove them from the workbench', extractGo: 'Extract to a new PDF'
+    extractRm: 'Then remove them from the workbench', extractGo: 'Extract to a new PDF',
+    tabImg: 'Images', tabToImg: 'PDF → images', imgH: 'Pages with images',
+    imgNone: 'Add images (JPG, PNG, WebP) – each one becomes a PDF page. Phone photos are rotated automatically using EXIF.',
+    imgPage: 'Page size', imgFit: 'Fit to image', imgOrient: 'Orientation', imgAuto: 'Automatic', imgPortrait: 'Portrait', imgLandscape: 'Landscape',
+    imgMargin: 'Margins', imgMNone: 'None', imgMSmall: 'Small', imgMLarge: 'Large', imgQuality: 'Image quality',
+    imgQOrig: 'Original', imgQHigh: 'High', imgQMed: 'Medium',
+    imgQHint: '“High” – for printing (about 300 DPI on A4), “Medium” – for email. The original is inserted without re-compression.',
+    toImgH: 'Pages as images', tiFormat: 'Format', tiDpi: 'Resolution', tiDpi72: '72 DPI · screen', tiDpi150: '150 DPI · standard',
+    tiDpi300: '300 DPI · print', tiScope: 'Which pages', tiAll: 'All', tiSel: 'Selected', tiGo: 'Download images',
+    tiHint: 'Several pages download as a ZIP, a single page as just the image.'
   },
 
   M: {
@@ -98,6 +107,11 @@ window.OwnPDFI18n = {
     splitting: ['Dzielę… {i} z {n}', 'Splitting… {i} of {n}'],
     zipping: ['Pakuję ZIP… {p}%', 'Zipping… {p}%'],
     extracted: ['Wyodrębniono: {n} {pagesW}', 'Extracted: {n} {pagesW}'],
+    imgEst: ['Zdjęć na stole: {n}. Szacowany rozmiar w PDF: ok. <b>{est}</b> (oryginały: {orig}).', 'Images on the workbench: {n}. Estimated size in the PDF: about <b>{est}</b> (originals: {orig}).'],
+    imgEstNone: ['Na stole nie ma jeszcze zdjęć.', 'There are no images on the workbench yet.'],
+    imgPageOf: ['zdjęcie', 'image'],
+    imgBad: ['Nie udało się odczytać zdjęcia <b>{name}</b>.', 'Could not read the image <b>{name}</b>.'],
+    rendering: ['Tworzę obrazy… {i} z {n}', 'Creating images… {i} of {n}'],
     swUpdated: ['Dostępna nowa wersja OwnPDF – odśwież stronę, gdy skończysz.', 'A new version of OwnPDF is available – reload when you are done.']
   }
 };
