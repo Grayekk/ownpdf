@@ -47,9 +47,9 @@ const consoleErrors = [], external = [];
 const allowedExternal = [];
 
 async function newPage(opts = {}) {
-  const ctx = await browser.newContext(Object.assign({ acceptDownloads: true }, opts));
+  const ctx = await browser.newContext(Object.assign({ acceptDownloads: true, serviceWorkers: 'block' }, opts));
   const page = await ctx.newPage();
-  page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') consoleErrors.push(m.type() + ': ' + m.text()); });
+  page.on('console', m => { if ((m.type() === 'error' || m.type() === 'warning') && !/blocked by Playwright/.test(m.text())) consoleErrors.push(m.type() + ': ' + m.text()); });
   page.on('pageerror', e => consoleErrors.push('pageerror: ' + e.message));
   page.on('request', r => { const u = r.url(); if (!u.startsWith(url) && !/^(data|blob):/.test(u) && !allowedExternal.some(a => u.startsWith(a))) external.push(u); });
   return page;

@@ -10,7 +10,8 @@
     "smoke": "node tools/smoke.mjs",
     "assets": "node tools/render-assets.mjs",
     "vendor": "node tools/vendor.mjs",
-    "serve": "node tools/serve.mjs 8080"
+    "serve": "node tools/serve.mjs 8080",
+    "smoke:lo": "node tools/smoke-lo.mjs"
   },
   "devDependencies": {
     "@pdf-lib/fontkit": "1.1.1",

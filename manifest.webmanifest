@@ -1,0 +1,22 @@
+{
+  "name": "OwnPDF – narzędzia PDF w przeglądarce",
+  "short_name": "OwnPDF",
+  "description": "Połącz, podziel i przekształć PDF w 100% lokalnie. Pliki nie opuszczają urządzenia.",
+  "lang": "pl",
+  "start_url": "./",
+  "scope": "./",
+  "id": "./",
+  "display": "standalone",
+  "background_color": "#fbf7f2",
+  "theme_color": "#ff7a1a",
+  "categories": ["productivity", "utilities"],
+  "icons": [
+    { "src": "logo.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "file_handlers": [
+    { "action": "./", "accept": { "application/pdf": [".pdf"] } }
+  ]
+}

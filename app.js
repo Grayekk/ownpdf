@@ -354,9 +354,18 @@
     if (s && s.office) requestExact(s.office.file, s.office.ext, srcId);
   }
   /** Dokładna konwersja (LibreOffice) – moduł lib/libreoffice.js ładowany dopiero teraz. */
+  let exactP = null;
   function requestExact(file, ext, replaceId) {
-    if (window.OwnPDFExact) return window.OwnPDFExact.convert(file, ext, replaceId);
-    notice(esc(t('exactSoon')), 'info');
+    if (!exactP) {
+      exactP = new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = 'lib/libreoffice.js';
+        s.onload = () => resolve(window.OwnPDFExact);
+        s.onerror = () => { exactP = null; reject(new Error('lib/libreoffice.js')); };
+        document.head.appendChild(s);
+      });
+    }
+    return exactP.then(x => x.convert(file, ext, replaceId)).catch(e => reportError(e));
   }
 
   function firstSourceName() {
@@ -1502,5 +1511,29 @@
   render();
 
   // Dostęp dla testów w przeglądarce (tools/smoke.mjs) i dla kolejnych modułów.
+  // ============================================================ Service Worker: offline + izolacja dla LibreOffice
+  /*
+    Pierwsza wizyta: SW przejmuje stronę dopiero po instalacji, a nagłówki COOP/COEP działają od następnego
+    wczytania. Jeśli stół jest jeszcze pusty, przeładowujemy raz po cichu – później dokładna konwersja działa od razu.
+  */
+  if ('serviceWorker' in navigator && window.isSecureContext && !/[?&]nosw\b/.test(location.search)) {
+    const hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.register('sw.js').catch(e => console.warn('sw', e));
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadController) {
+        if (!window.crossOriginIsolated && !S.pages.length && !sessionStorage.getItem('ownpdf-coi-reload')) {
+          try { sessionStorage.setItem('ownpdf-coi-reload', '1'); } catch (e) { /* tryb prywatny */ }
+          location.reload();
+        }
+      } else notice(esc(t('swUpdated')), 'info');
+    });
+    try {
+      if (sessionStorage.getItem('ownpdf-reload-for-lo')) {
+        sessionStorage.removeItem('ownpdf-reload-for-lo');
+        notice(esc(t('loReady')), 'info');
+      }
+    } catch (e) { /* tryb prywatny */ }
+  }
+
   window.OwnPDF = { S, t, rpc, addFiles, addPdf, render, notice, toast, withBusy, saveBlob, pdfjs, PDFJS_OPTS, rasterize, selectTab, commit, snapshot, uid, lang: () => LANG };
 })();

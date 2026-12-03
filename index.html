@@ -3,13 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' blob: data:; manifest-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' blob: data: https://unpkg.com; manifest-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Połącz PDF, podziel PDF, Word na PDF – za darmo, bez wysyłania plików | OwnPDF</title>
 <meta name="description" content="Darmowe narzędzia PDF, które działają w 100% w Twojej przeglądarce: połącz i podziel PDF, obróć i usuń strony, zdjęcia na PDF, Word i Excel na PDF, numery stron, znak wodny. Pliki nigdy nie opuszczają urządzenia – bez konta, limitów i reklam.">
 <meta name="theme-color" content="#ff7a1a">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -383,6 +385,19 @@
     </tbody>
   </table>
   <p class="hint" data-i18n="kMouse">Myszą: klik zaznacza, Ctrl+klik dodaje, Shift+klik zaznacza zakres, dwuklik otwiera podgląd. Strony i całe pliki przeciągasz, żeby zmienić kolejność. Na telefonie przytrzymaj stronę, żeby ją przeciągnąć.</p>
+</dialog>
+
+<dialog id="lo-dlg" class="dlg" aria-labelledby="lo-h">
+  <div class="dlg-h"><h2 id="lo-h" data-i18n="loH">Dokładna konwersja (LibreOffice)</h2></div>
+  <div class="dlg-b">
+    <p id="lo-msg"></p>
+    <p class="hint lo-warn" id="lo-warn" hidden></p>
+    <div class="lo-prog" id="lo-prog" hidden><progress id="lo-bar" max="100" value="0"></progress><p class="hint" id="lo-pt" aria-live="polite"></p></div>
+    <div class="lo-act">
+      <button type="button" class="btn" id="lo-cancel" data-i18n="loCancel">Anuluj</button>
+      <button type="button" class="btn primary" id="lo-go" data-i18n="loGo">Pobierz i przekształć</button>
+    </div>
+  </div>
 </dialog>
 
 <div class="drag-ghost" id="ghost" aria-hidden="true" hidden></div>
