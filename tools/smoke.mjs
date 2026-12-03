@@ -422,7 +422,7 @@ try {
   const ld = await newPage({ viewport: { width: 1280, height: 900 } });
   await ld.goto(url + 'podziel-pdf/');
   ok(/Podziel PDF/.test(await ld.locator('h1').textContent()), 'strona /podziel-pdf/ z nagłówkiem');
-  await ld.click('a.btn.primary');
+  await Promise.all([ld.waitForURL(/tool=split/, { waitUntil: 'load' }), ld.click('a.btn.primary')]);
   ok(/\?tool=split$/.test(ld.url()), 'przycisk prowadzi do aplikacji z ?tool=split');
   await ld.setInputFiles('#file', [fA]);
   await thumbsDone(ld, 3);
